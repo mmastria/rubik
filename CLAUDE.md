@@ -17,13 +17,13 @@ Skill do projeto: `.claude/skills/rubik-kit/SKILL.md` (modelo de dados, regras, 
 - O caso define só o que está em `pecas-do-caso` (campo `par`) + centros + as pré-condições da etapa (ex.: cruz montada). Figuras (cinzas, cinza claro `l`) são só desenho: nunca viram cor no simulador. Não inventar cores de células que o caso/regra não definem.
 
 ## Fluxo a cada mudança
-**Atalho: `./publicar.sh`** (único script na raiz) faz tudo: dados, wasm, testes, `dist/rubik.html`, PDFs dos métodos, docs e publicação no artifact. Só refaz o que mudou (carimbos em `dist/.stamps/`, `tools/stamp.py`): cada PDF de método, cada doc, os testes e a publicação têm suas próprias entradas. Opções: `--forcar` (ignora carimbos), `--sem-testes`, `--sem-publicar`, `--tgz NNN`. Scripts de apoio ficam em `tools/`.
+**Atalho: `./publicar.sh`** (único script na raiz) faz tudo: dados, wasm, testes, `dist/rubik.html`, PDFs dos métodos, docs e aviso do que há para publicar. Só refaz o que mudou (carimbos em `dist/.stamps/`, `tools/stamp.py`): cada PDF de método, cada doc, os testes e a publicação têm suas próprias entradas. Opções: `--forcar` (ignora carimbos), `--sem-testes`, `--sem-publicar`, `--tgz NNN`. Scripts de apoio ficam em `tools/`.
 1. `uv run tools/build.py` (regenera dados, compila wasm, gera `dist/rubik.html`).
 2. `cargo test --release -p rubik-core` (lento: rodar em segundo plano e acompanhar; não iniciar duas cópias).
 3. Mudou UI/foto → verificar no navegador (Playwright; scripts de apoio em `tests/_*.js`, não versionar).
 4. Mudou regra/dado/fluxo/arquitetura → `uv run tools/build.py --skip-data --skip-wasm --docs` (regera `dist/docs/`: Regras_Implementadas, Navegacao, Arquitetura em PDF). Fluxo de telas: editar `docs/diag/navegacao.mmd`. Métodos: `uv run tools/build.py --skip-data --skip-wasm --pdfs` (`dist/metodos/`).
    - **Tudo que é gerado vai só em `dist/` (fora do git), só a última versão, sem número no nome; `docs/` guarda apenas fontes.**
-5. Publicar: artifact público único `https://claude.ai/artifact/6mSx5B3YxTRFBFKL2eGSwy` (nunca outro), sem `capabilities`, sem colar a URL na resposta. Entregar tgz `rubik_vNNN.tgz` (excluir `target`, `tests/_*.js`, `dist/*.png`).
+5. Publicar (só quando pedido): GitHub Pages `https://mmastria.github.io/rubik/`, branch `gh-pages` só com `index.html` (= `dist/rubik.html`) e `.nojekyll`. O repositório `mmastria/rubik` é público: nada pessoal no commit. Entregar tgz `rubik_vNNN.tgz` (excluir `target`, `tests/_*.js`, `dist/*.png`). Não publicar no claude.ai (o artifact foi excluído).
 6. Última versão publicada: **v243**; a em desenvolvimento é a de `web/versao.txt` (mostrada em Configurações; subir ao publicar).
 
 ## Preferências de produto

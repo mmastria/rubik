@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Processo completo: dados -> wasm -> testes -> rubik.html -> PDFs dos métodos -> docs -> publicação.
+# Processo completo: dados -> wasm -> testes -> rubik.html -> PDFs dos métodos -> docs -> aviso de publicação.
 # Só refaz o que mudou (carimbos de entrada em dist/.stamps/, ver tools/stamp.py).
 # Uso: ./publicar.sh [--forcar] [--sem-testes] [--sem-publicar] [--tgz NNN]
 #   --forcar        ignora os carimbos e refaz tudo
 #   --sem-testes    pula `cargo test --release -p rubik-core` (lento)
-#   --sem-publicar  não avisa sobre publicação (a publicação em si é feita pela sessão do Claude)
+#   --sem-publicar  não avisa sobre publicação (a publicação no GitHub Pages é feita pela sessão do Claude)
 #   --tgz NNN       também gera dist/rubik_vNNN.tgz (código-fonte, sem target/tests/_*.js/dist/*.png)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-ARTIFACT_URL="https://claude.ai/artifact/6mSx5B3YxTRFBFKL2eGSwy"   # artifact público único (CLAUDE.md)
+SITE_URL="https://mmastria.github.io/rubik/"   # GitHub Pages, branch gh-pages (CLAUDE.md)
 TESTES=1; PUBLICAR=1; TGZ=""; FORCAR=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -44,12 +44,11 @@ if [ -n "$TGZ" ]; then
 fi
 
 if [ "$PUBLICAR" = 1 ]; then
-  # `claude -p` (headless) NÃO tem a ferramenta Artifact; a publicação só existe numa sessão do Claude (app/Code).
-  # Aqui só dizemos se há algo novo a publicar; para publicar, peça na sessão: "publique dist/rubik.html".
+  # Aqui só dizemos se há algo novo a publicar; para publicar, peça na sessão do Claude: "publique no GitHub Pages".
   if uv run tools/stamp.py check publicado dist/rubik.html; then
     echo "= dist/rubik.html idêntico ao último publicado (nada a publicar)"
   else
-    echo "PUBLICAR: dist/rubik.html mudou -> peça na sessão do Claude: \"publique dist/rubik.html em $ARTIFACT_URL\""
+    echo "PUBLICAR: dist/rubik.html mudou -> peça na sessão do Claude: \"publique no GitHub Pages\" ($SITE_URL)"
     echo "  (depois de publicado, a sessão roda: uv run tools/stamp.py save publicado dist/rubik.html)"
   fi
 fi
