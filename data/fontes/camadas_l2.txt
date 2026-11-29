@@ -1,0 +1,2 @@
+Direita|(U R U' R') (U' F' U F)
+Esquerda|y (U' L' U L) (U F U' F') y'

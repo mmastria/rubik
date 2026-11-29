@@ -1,0 +1,210 @@
+{
+ "1": [
+  "(R U2') (R2' F R F') U2' (R' F R F')"
+ ],
+ "2": [
+  "F (R U R' U') F' f (R U R' U') f'",
+  "y L F L' (U2 R U2' R' U2) L F' L'"
+ ],
+ "3": [
+  "f (R U R' U') f' U' F (R U R' U') F'",
+  "y r' R2 U R' U r U2' r' U M'"
+ ],
+ "4": [
+  "f (R U R' U') f' U F (R U R' U') F'",
+  "y l L2' U' L U' l' U2 l U' M'"
+ ],
+ "5": [
+  "(r' U2' R U R' U r)",
+  "y2 l' U2 L U L' U l"
+ ],
+ "6": [
+  "(r U2 R' U' R U' r')"
+ ],
+ "7": [
+  "(r U R' U R U2' r')"
+ ],
+ "8": [
+  "(r' U' R U' R' U2 r)",
+  "y2 l' U' L U' L' U2 l"
+ ],
+ "9": [
+  "(R U R' U') R' F (R2 U R' U') F'",
+  "y' r' R2 U2 R' U' R U' R' U' r R'"
+ ],
+ "10": [
+  "(R U R' U) (R' F R F') (R U2' R')",
+  "r R2' U2' R U R' U R U r' R"
+ ],
+ "11": [
+  "r' (R2 U R' U R U2 R') U M'"
+ ],
+ "12": [
+  "M' (R' U' R U' R' U2 R) U' M",
+  "y F (R U R' U') F' U F (R U R' U') F'"
+ ],
+ "13": [
+  "(r U' r') (U' r U r') y' (R' U R)",
+  "F U R U' R2' F' R U (R U' R')"
+ ],
+ "14": [
+  "(R' F R) (U R' F' R) (F U' F')"
+ ],
+ "15": [
+  "(r' U' r) (R' U' R U) (r' U r)"
+ ],
+ "16": [
+  "(r U r') (R U R' U') (r U' r')"
+ ],
+ "17": [
+  "(R U R' U) (R' F R F') U2' (R' F R F')",
+  "y2 F R' F' R2 r' (U R U' R') U' M'"
+ ],
+ "18": [
+  "R U2' (R2' F R F') U2' M' (U R U' r')",
+  "y' (r U R' U R U2 r') (r' U' R U' R' U2 r)"
+ ],
+ "19": [
+  "M U (R U R' U') M' (R' F R F')"
+ ],
+ "20": [
+  "M U (R U R' U') M2' (U R U' r')"
+ ],
+ "21": [
+  "(R U2 R') (U' R U R') (U' R U' R')",
+  "y (R U R' U) (R U' R' U) (R U2' R')"
+ ],
+ "22": [
+  "R U2' R2' U' R2 U' R2' U2' R"
+ ],
+ "23": [
+  "R2 D (R' U2 R) D' (R' U2 R')",
+  "y2 R2' D' (R U2 R') D (R U2 R)"
+ ],
+ "24": [
+  "(r U R' U') (r' F R F')",
+  "y2 l' U' L U R U' r' F",
+  "y (R U R D) (R' U' R D') R2'"
+ ],
+ "25": [
+  "F' (r U R' U') r' F R",
+  "F R' F' r U R U' r'",
+  "y' x (R' U R) D' (R' U' R) D x'"
+ ],
+ "26": [
+  "R U2 R' U' R U' R'",
+  "y' R' U' R U' R' U2 R"
+ ],
+ "27": [
+  "R U R' U R U2' R'",
+  "y' R' U2' R U R' U R"
+ ],
+ "28": [
+  "(r U R' U') M (U R U' R')"
+ ],
+ "29": [
+  "(R U R' U') (R U' R') (F' U' F) (R U R')",
+  "y' M U (R U R' U')(R' F R F') M'"
+ ],
+ "30": [
+  "F U (R U2 R' U') (R U2 R' U') F'",
+  "(F R' F) (R2 U' R' U') (R U R') F2"
+ ],
+ "31": [
+  "(R' U' F) (U R U' R') F' R"
+ ],
+ "32": [
+  "R U B' (U' R' U) (R B R')",
+  "L U F' (U' L' U L) F L'"
+ ],
+ "33": [
+  "(R U R' U') (R' F R F')"
+ ],
+ "34": [
+  "(R U R2' U') (R' F R U) R U' F'",
+  "F R U R' U' R' F' r U R U' r'"
+ ],
+ "35": [
+  "(R U2') (R2' F R F') (R U2' R')"
+ ],
+ "36": [
+  "(R' U' R U') (R' U R U) l U' R' U x",
+  "y2 L' U' L U' L' U L U L F' L' F"
+ ],
+ "37": [
+  "(F R' F' R) (U R U' R')",
+  "F (R U' R' U') (R U R' F')"
+ ],
+ "38": [
+  "(R U R' U) (R U' R' U') (R' F R F')"
+ ],
+ "39": [
+  "(L F') (L' U' L U) F U' L'",
+  "F (R U R' U') F' (R' U' R U' R' U2 R)"
+ ],
+ "40": [
+  "(R' F) (R U R' U') F' U R"
+ ],
+ "41": [
+  "(R U R' U R U2' R') F (R U R' U') F'"
+ ],
+ "42": [
+  "(R' U' R U' R' U2 R) F (R U R' U') F'",
+  "y (R' F R F') (R' F R F') (R U R' U') (R U R')"
+ ],
+ "43": [
+  "y R' U' F' U F R",
+  "f' (L' U' L U) f"
+ ],
+ "44": [
+  "F (U R U' R') F'",
+  "y2 f (R U R' U') f'"
+ ],
+ "45": [
+  "F R U R' U' F'",
+  "y2 f U R U' R' f'"
+ ],
+ "46": [
+  "R' U' (R' F R F') U R"
+ ],
+ "47": [
+  "F' (L' U' L U) (L' U' L U) F",
+  "y' (F R' F' R) U2 R U' R' U R U2' R'"
+ ],
+ "48": [
+  "F (R U R' U') (R U R' U') F'"
+ ],
+ "49": [
+  "r U' r2' U r2 U r2' U' r"
+ ],
+ "50": [
+  "r' U r2 U' r2' U' r2 U r'",
+  "y' (R U2 R' U' R U' R') F (R U R' U') F'"
+ ],
+ "51": [
+  "f (R U R' U') (R U R' U') f'",
+  "y2 F (U R U' R') (U R U' R') F'"
+ ],
+ "52": [
+  "(R' U' R U' R' U) y' (R' U R) B",
+  "(R U R' U R U') y (R U' R') F'",
+  "R' F' U' F U' R U R' U R"
+ ],
+ "53": [
+  "(r' U' R U') (R' U R U') R' U2 r",
+  "y r' U2' R (U R' U' R) (U R' U r)"
+ ],
+ "54": [
+  "(r U R' U) (R U' R' U) R U2' r'",
+  "y' (r U2 R' U') (R U R' U') R U' r'"
+ ],
+ "55": [
+  "(R' F R U) (R U' R2' F') R2 U' R' (U R U R')"
+ ],
+ "56": [
+  "r' U' r (U' R' U R) (U' R' U R) r' U r"
+ ],
+ "57": [
+  "(R U R' U') M' (U R U' r')"
+ ]
+}

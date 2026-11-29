@@ -1,0 +1,41 @@
+1|R U R'
+2|F' U' F
+3|U R U' R'
+4|U' F' U F
+5|(U' R U') (R' U R) U R'
+6|(U F' U) (F U' F') U' F
+7|(U' R U) (R' U R) U R'
+8|(U F' U') (F U' F') U' F
+9|d (R' U2 R) d' (R U R')
+10|U' (R U2 R') d (R' U' R)
+11|(R U' R' U) d (R' U' R)
+12|(F' U F U') d' (F U F')
+13|(U F' U2 F) (U F' U2 F)
+14|(U' R U2 R') (U' R U2 R')
+15|(U F' U' F) (U F' U2 F)
+16|(U' R U R') (U' R U2 R')
+17|(R U2 R' U') (R U R')
+18|(F' U2 F U) (F' U' F)
+19|(U R U2 R') (U R U' R')
+20|(U' F' U2 F) (U' F' U F)
+21|U2 (R U R' U) (R U' R')
+22|U2 (F' U' F U') (F' U F)
+23|(R U R' U') U' (R U R' U') (R U R')
+24|y' (R' U' R U) U (R' U' R U) (R' U' R)
+25|(U F' U F) (U F' U2 F)
+26|(U' R U' R') (U' R U2 R')
+27|(U F' U' F) (d' F U F')
+28|(U' R U R') (d R' U' R)
+29|(R U' R') (d R' U R)
+30|(R U R' U') (R U R' U') (R U R')
+31|(U R U' R') (U' F' U F)
+32|(U' F' U F) (U R U' R')
+33|(F' U F) (U' F' U F)
+34|(R U' R') (U R U' R')
+35|(R U R') (U' R U R')
+36|(F' U' F) (U F' U' F)
+37|(R U' R' U) R U2 R' (U R U' R')
+38|(R U' R' U') (R U R' U') (R U2 R')
+39|(R U R' U') (R U' R') U d (R' U' R)
+40|(R U' R') d (R' U' R U') (R' U' R)
+41|(R U' R' d R' U2 R) (U R' U2 R)

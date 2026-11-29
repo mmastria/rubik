@@ -1,0 +1,4 @@
+Anti-horário|(U R U' L' U R' U' L)
+Horário|(U R U' L' U R' U' L) (U R U' L' U R' U' L)
+Nenhum|(U R U' L' U R' U' L) y (U R U' L' U R' U' L)
+Orientar|(R' D' R D) (R' D' R D) U (R' D' R D) (R' D' R D) (R' D' R D) (R' D' R D) U'

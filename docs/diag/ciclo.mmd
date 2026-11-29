@@ -1,0 +1,20 @@
+flowchart TB
+  subgraph casca["Casca JS (web/shell.js)"]
+    ev["toque · arquivo de foto<br/>fim de animação · timer"]
+    dr["desenha o ViewModel<br/>DOM · SVG · three.js"]
+    ad["efeitos → adaptadores do aparelho<br/>câmera · arquivo de foto<br/>animação · timers · preferências"]
+  end
+  subgraph core["Núcleo Rust → WebAssembly (crates/rubik-core)"]
+    up["update(msg)<br/>único lugar onde o estado muda"]
+    st[("Estado")]
+    vm["view model<br/>tudo já decidido"]
+    dom["domínio: dados e regras · cubo · peças<br/>solvers · Algs · foto · GrabCut"]
+  end
+  ev -- "Msg (JSON)" --> up
+  up --> st
+  up <--> dom
+  st --> vm
+  vm -- "vm (JSON)" --> dr
+  up --> ad
+  ad -- "AnimDone · TimerDone · CamLive" --> up
+  ad -. "pixels da foto (image)" .-> st

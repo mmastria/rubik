@@ -1,0 +1,19 @@
+flowchart LR
+  subgraph fontes["Fontes"]
+    cj["data/conjuntos.json<br/>regras.json · fontes · ajustes"]
+    rs["crates/rubik-core<br/>crates/rubik-wasm"]
+    sh["web/shell.html<br/>web/shell.js"]
+    lb["libs/three 0.128"]
+  end
+  gd["tools/gen_data.py"] --> dj["data/data.json"]
+  cj --> gd
+  rs -- "cargo build --release<br/>wasm32-unknown-unknown" --> wa["rubik_wasm.wasm"]
+  bp["tools/build.py<br/>gzip + base64"]
+  dj --> bp
+  wa --> bp
+  lb --> bp
+  sh --> bp
+  bp --> out["dist/rubik.html<br/>arquivo único, offline"]
+  out -- "publicado" --> art["Rubik<br/>artifact no claude.ai"]
+  rs -- "cargo test" --> t1["28 testes do núcleo"]
+  out -- "Playwright" --> t2["e2e etapas 4 · 5 · 6"]

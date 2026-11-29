@@ -1,0 +1,5 @@
+Direita|(R U R' U')
+Em cima|(R U R' U') (R U R' U') (R U R' U')
+Frente|(R U R' U') (R U R' U') (R U R' U') (R U R' U') (R U R' U')
+Slot direita|(R U R' U') (R U R' U')
+Slot frente|(R U R' U') (R U R' U') (R U R' U') (R U R' U')

@@ -1,0 +1,305 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rubik</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout concept: phone-first reference app. Sticky tab strip on top, one scrolling list per tab, full-screen sheet with a live 3D cube. */
+:root {
+  --bg: #f1f2f5;
+  --surface: #ffffff; --gold: #a87a00; --trig: #c49500;
+  --plate: #f7f8fa;
+  --fg: #16181d;
+  --muted: #5d6471;
+  --line: #d9dce3;
+  --accent: #1a56db;
+  --accent-fg: #ffffff;
+  --on: #b4231c;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --gold: #f0b429; --trig: #ffd43b; --bg: #101216; --surface: #1a1d23; --plate: #e9ebef; --fg: #eceef2; --muted: #9aa1ae;
+    --line: #2b3039; --accent: #6d9bff; --accent-fg: #0b1220; --on: #ff8a80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --gold: #f0b429; --trig: #ffd43b; --bg: #101216; --surface: #1a1d23; --plate: #e9ebef; --fg: #eceef2; --muted: #9aa1ae;
+  --line: #2b3039; --accent: #6d9bff; --accent-fg: #0b1220; --on: #ff8a80; color-scheme: dark;
+}
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; margin: 0; overscroll-behavior: none; }
+#app { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: flex; flex-direction: column; background: var(--bg);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
+#app.rot { width: 100vh; height: 100vw; transform-origin: 0 0; }
+[hidden] { display: none !important; }
+:root { --cs: calc((min(100vw - 32px, 440px) - 42px) / 8); }
+.tl { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.camBtn { flex: none; width: var(--cs); height: var(--cs); padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); display: flex; align-items: center; justify-content: center; }
+.camBtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.camBtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#camView { position: relative; width: 300px; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background: #000; flex: none; max-width: 100%; }
+#camVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#resView { position: relative; width: 300px; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background: #000; flex: none; max-width: 100%; }
+#resPhoto, #resOv { position: absolute; inset: 0; width: 100%; height: 100%; }
+#resOv { cursor: pointer; }
+.rbtn { position: absolute; top: 8px; z-index: 2; width: 40px; height: 40px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(20,22,27,.55); color: #fff; display: flex; align-items: center; justify-content: center; }
+.rbtn.tl { left: 8px; } .rbtn.tr { right: 8px; }
+.rbtn.hb { position: static; flex: none; }
+#setSheet .sh h2 { flex: 1; text-align: center; }
+.pl::before { content: '('; } .pr::after { content: ')'; }
+#buildInfo { margin: 0; padding: 0 16px 6px; text-align: center; font-size: 11px; line-height: 1.3; color: var(--muted); flex: none; }
+.sbody.setBody { overflow-y: auto; align-items: stretch; -webkit-overflow-scrolling: touch; }
+.optSec { width: 100%; max-width: 440px; margin: 0 auto; flex: none; }
+.optSec h3 { margin: 8px 0 8px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.optBoxes { display: flex; flex-direction: column; gap: 10px; }
+.optBox { text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+.optHead { font-size: 17px; font-weight: 800; line-height: 1.25; }
+.optBox p { margin: 0; font-size: 14px; line-height: 1.35; }
+.optCheck { flex-direction: row; align-items: flex-start; gap: 12px; }
+.optCheck input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); }
+.optCheck > span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.optCheck .optHead { font-size: 16px; }
+.optRows { gap: 12px; cursor: default; }
+.optRow { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; cursor: pointer; }
+.optRow input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); }
+.optRow .optHead { font-size: 16px; }
+.optCheck p { color: var(--muted); }
+.resAlgs .freeSim { align-self: flex-start; }
+.resAlgs .grpTitle { width: 100%; flex: none; padding-top: 2px; }
+.setNote { color: var(--muted); font-size: 13px; line-height: 1.4; margin: 4px auto 16px; }
+.optBox[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.rbtn:active:not(:disabled) { background: rgba(255,255,255,.25); }
+.rbtn:disabled { opacity: .35; }
+.resAlgs { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; max-width: 440px; justify-content: flex-start; }
+.resAlgs .btn.colbtn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.resAlgs .btn.colbtn { min-width: 48px; width: 48px; padding: 0; border: 2px solid #000; border-radius: 50%; height: 48px; font-weight: 700; }
+.resAlgs .btn { width: auto; min-width: 56px; height: 40px; padding: 0 12px; }
+.resAlgs.list { flex-direction: column; flex-wrap: nowrap; gap: 12px; overflow-y: auto; max-height: min(528px, 46vh); }   /* 5 rows, then scroll */
+.resRow { display: flex; align-items: center; gap: 10px; width: 100%; flex: none; }
+.resRow { align-items: flex-start; }
+.resBtns { flex: 0 0 40%; width: 40%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.resRow .resBtns > .btn { width: 100%; min-width: 0; height: auto; min-height: 56px; white-space: normal; line-height: 1.2; padding: 6px 10px; }
+.resFig { flex: 1 1 0; min-width: 0; height: 96px; background: var(--plate); border-radius: 10px; cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.resFig svg { width: 100%; height: 100%; display: block; }
+.resFig:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.resMsg { width: 100%; max-width: 440px; font-size: 14px; color: var(--fg); }
+#camPhoto { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.btn.pick { gap: 8px; position: relative; }
+.btn.primaryBtn, .btn.pick.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+#camSliders { display: flex; gap: 12px; width: 100%; max-width: 440px; }
+.camSl label { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.camSl input { width: 100%; margin: 0; accent-color: var(--accent); }
+.camSl { display: flex; gap: 12px; width: 100%; max-width: 440px; }
+#camOv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.camNote { font-size: 13px; color: var(--muted); text-align: center; width: 100%; max-width: 440px; min-height: 18px; }
+.camAct { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.btn.shutter { width: 64px; height: 56px; border-radius: 16px; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.pick { width: auto; min-width: 0; padding: 0 16px; }
+/* messages: the same surface, border and type as the app's buttons and cards, in both themes */
+.toast { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: 12px; z-index: 9; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.toast[hidden] { display: none; }
+.toast button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 7px 12px; background: var(--accent); color: var(--accent-fg); }
+.card.flash { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tabs { display: flex; gap: 6px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--bg); border-bottom: 1px solid var(--line); flex: none; }
+.tab { flex: 1; font: inherit; font-weight: 700; font-size: 12px; letter-spacing: .02em; padding: 0; height: var(--cs); border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.tab:focus-visible, .btn:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.panes { flex: 1; min-height: 0; position: relative; }
+.pane { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px)); }
+.pane[hidden] { display: none; }
+.list { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.card { width: 100%; max-width: 460px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.card:active { transform: scale(.992); }
+.band { width: 100%; max-width: 460px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: center; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; letter-spacing: .02em; color: var(--gold); }
+.band .bname { flex: 1; text-align: center; }
+.bbtn { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.bbtn.ph { visibility: hidden; border: 0; }
+.bbtn.tg svg { transition: transform .15s; transform: rotate(-90deg); }
+.bbtn.tg[aria-expanded="true"] svg { transform: none; }
+.bbtn.mn[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #fff; }
+.ct { align-self: center; width: min(80vw, 360px); display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; justify-content: flex-start; }   /* as wide as the plate: the first button lines up with its left edge */
+.ct > .btn { flex: 0 0 auto; width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding: 6px 14px; font-size: 15px; font-weight: 800; white-space: nowrap; line-height: 1.2; }
+/* the buttons do not fit the plate's width: the row takes the card's width (6px from its border, as between buttons), lines centred */
+.ct.wide { width: calc(100% + 16px); margin: 0 -8px; box-sizing: border-box; justify-content: center; }
+.ct.wide > .btn { white-space: normal; }
+/* an algorithm from another stage that solves the case: gray text (white for the ones from the same stage) */
+.btn.xalt:not([aria-pressed="true"]) { color: var(--muted); }
+/* in a card, the buttons that are not selected sit on black: white text, gray for the other stages' algorithms */
+.ct > .btn:not([aria-pressed="true"]) { background: #000; border: 1px solid #6b7280; color: #fff; }       /* thin outline, as the buttons of the reading view */
+.ct > .btn.xalt:not([aria-pressed="true"]) { color: #9aa0ad; }
+.ct small { font-weight: 600; font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.plate { position: relative; background: var(--plate); border-radius: 12px; width: min(80vw, 360px); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
+.plate svg { width: 100%; height: 100%; display: block; }
+.plate.turn { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+.plate .cvb { position: absolute; top: 8px; left: 8px; z-index: 2; width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid rgba(0,0,0,.25); background: rgba(255,255,255,.55); color: #2b2f3a; display: flex; align-items: center; justify-content: center; }
+.plate .cvb:active { background: rgba(0,0,0,.18); }
+.plate .cvb svg { width: 24px; height: 24px; }
+.plate .rot { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; color: #2b2f3a; opacity: .8; pointer-events: none; }
+.alg { container-type: inline-size; font-family: var(--mono); line-height: 22px; align-self: stretch; padding-left: 4px; color: var(--fg); }
+.ag { --u: calc((100cqw - var(--nmw, 0px)) / 11.9); font-size: min(16px, calc(100cqw / 30)); display: grid; justify-content: start; }
+.ag > span { height: 22px; white-space: nowrap; line-height: 22px; text-align: center; display: flex; justify-content: center; align-items: center; gap: 4px; }
+.ag .mul { color: var(--muted); }
+.ag .nm { justify-content: flex-end; font-family: var(--sans); font-size: 10px; color: var(--trig); padding-left: 4px; }
+.tk { display: inline-block; transform-origin: 50% 50%; }
+.tk.off { color: var(--muted); }
+#mAlg .ag > span { cursor: pointer; }
+.tk.on { font-weight: 800; transform: scale(var(--sc, 1.22)); color: var(--on); }
+
+/* sheet */
+.sheet { container-type: inline-size; position: absolute; inset: 0; z-index: 5; background: var(--bg); display: flex; flex-direction: column; box-sizing: border-box; }
+.sheet[hidden] { display: none; }
+.sh { display: flex; align-items: center; justify-content: space-between; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); flex: none; }
+.sh h2 { margin: 0; font-size: 22px; }
+.btn { font: inherit; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 10px; min-width: 44px; height: 44px; padding: 0 14px; font-weight: 700; }
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; }
+.btn svg { width: 24px; height: 24px; flex: none; display: block; }
+.sbody { flex: 1; min-height: 0; overflow: hidden; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#cv { position: relative; width: 100%; max-width: 440px; box-sizing: border-box; aspect-ratio: 1 / 1; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #2c313b, #12151a); touch-action: none; flex: none; overflow: hidden; }
+.vreset { position: absolute; top: 8px; right: 8px; z-index: 2; width: 40px; height: 40px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(20,22,27,.55); color: #fff; display: flex; align-items: center; justify-content: center; }
+.vreset:active { background: rgba(255,255,255,.25); }
+.vreset.vcol { right: auto; left: 8px; }
+.vreset.vturn { top: auto; bottom: 8px; right: auto; left: 8px; }
+.vreset.vturn.r { left: auto; right: 8px; }
+#cv canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.spd { display: flex; gap: 6px; flex: none; }
+#sheet .sh, #camSheet .sh, #resSheet .sh { width: 100%; max-width: 472px; box-sizing: border-box; margin: 0 auto; padding-left: 16px; padding-right: 16px; gap: 6px; justify-content: flex-start; }
+#sheet .sh h2, #camSheet .sh h2, #resSheet .sh h2 { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sheet .sh .btn.sp { font-size: 12px; }
+#sheet .sh .btn, #camSheet .sh .btn, #resSheet .sh .btn { min-width: 0; width: var(--cs); height: var(--cs); padding: 0; flex: none; }
+#sheet .sh .btn svg, #camSheet .sh .btn svg, #resSheet .sh .btn svg { width: min(24px, 70%); height: auto; }
+.ctrl .btn { min-width: 0; width: 100%; height: auto; aspect-ratio: 1 / 1; padding: 0; }
+.btn.sp { font-size: 12px; }
+.ctrl .btn svg { width: min(24px, 70%); height: auto; }
+.ctrl { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; min-width: 0; width: 100%; max-width: 440px; box-sizing: border-box; margin: 0 auto; }
+.sl { position: relative; width: 100%; max-width: 440px; height: 36px; flex: none; }
+.sl .lbl { position: absolute; right: 0; bottom: 0; line-height: 12px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
+#slider { margin: 0; display: block; width: 100%; box-sizing: border-box; accent-color: var(--accent); height: 24px; }
+.sheet .alg { width: 100%; max-width: 440px; box-sizing: border-box; }
+.freebar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 440px; box-sizing: border-box; flex: none; }
+.freebar .btn { width: 100%; min-width: 0; height: var(--cs); padding: 0; font-size: 12px; }
+.solTitle { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-weight: 800; font-size: 16px; line-height: 22px; padding: 10px 0 2px 4px; color: #b8860b; }
+.solList { max-height: 32vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.solTitle.plain { color: var(--muted); }
+.freebar .btn:disabled { opacity: .35; }
+#cvOv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; display: none; }
+#cvPick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; max-width: 440px; min-height: 40px; flex: none; }
+#cvPick.idle { visibility: hidden; }   /* the row keeps its place in the free simulator, so the cube never jumps */
+#cvPick .btn.colbtn { min-width: 0; width: 40px; height: 40px; padding: 0; border: 2px solid #000; border-radius: 50%; font-weight: 700; font-size: 15px; }
+#cvPick .btn.colbtn[aria-pressed="true"] { border-color: #000; box-shadow: 0 0 0 3px var(--accent); }
+.ctrl button:disabled { opacity: .35; }
+.btn[hidden] { display: none; }
+.freeSim { width: 100%; height: 48px; font-size: 17px; }
+/* scrolling is vertical only, where it exists */
+.pane, .sbody, .sbody.setBody, .resAlgs.list, .solList, .alg, .sheet, #app, .panes { overflow-x: hidden; }
+/* one button standard outside the cube box: height --cs, 12px bold */
+.btn, .tab, .camBtn, .rbtn.hb { font-size: 12px; font-weight: 700; box-sizing: border-box; }
+.rbtn.hb, .btn.shutter, .btn.pick, .resAlgs .btn, .freeSim { height: var(--cs); min-height: 0; }
+.rbtn.hb { width: var(--cs); }
+.resRow .resBtns > .btn { min-height: var(--cs); height: auto; font-size: 12px; }
+.resAlgs .btn.colbtn, #cvPick .btn.colbtn { min-width: 0; width: var(--cs); height: var(--cs); font-size: 12px; }
+.freeSim { width: auto; padding: 0 16px; font-size: 12px; }
+.btn.shutter svg, .btn.pick svg { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: reduce) { .card:active { transform: none; } }
+
+/* manual colour choice: colour buttons with their percentage under them, and the criteria of the open percentage */
+#cvPick, .pkRow { align-items: flex-start; gap: 8px; }
+#cvPick { min-height: calc(var(--cs) * 2 + 6px); }
+.pkRow { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
+.pkCol { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.btn.pctbtn, .pctbtn.ghost { min-width: 0; width: var(--cs); height: var(--cs); padding: 0; border-radius: 50%; border: 1px solid #fff; background: transparent; color: var(--fg); font-size: 11px; font-weight: 700; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
+.pctbtn.ghost { border-color: transparent; }
+.btn.pctbtn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.oddsBox { width: 100%; max-width: 440px; box-sizing: border-box; flex: 1 1 auto; min-height: 0; max-height: min(220px, 30vh); overflow-y: auto; overflow-x: hidden; font-size: 12px; line-height: 20px; }
+.oddsRow { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.7fr) 2em 3em; gap: 4px; align-items: baseline; white-space: nowrap; }
+.oddsRow span { overflow: hidden; text-overflow: ellipsis; }
+.oddsRow .v, .oddsRow .w { text-align: right; font-weight: 700; }
+.oddsRow .n { font-weight: 700; }
+.oddsRow.fin { border-top: 1px solid var(--line); }
+</style>
+
+<div id="app">
+  <nav class="tabs"><div class="tl" role="tablist" data-tx-aria="abas">
+</div>
+    <button class="camBtn" id="camBtn" aria-pressed="false" data-tx-aria="camera"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z"/></svg></button>
+    <button class="camBtn" id="setBtn" aria-pressed="false" data-tx-aria="configuracoes"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg></button>
+  </nav>
+  <main class="panes">
+    <div class="sheet" id="sheet" hidden role="region" aria-labelledby="sheetTitle">
+      <div class="sh"><button class="btn" id="simBack" type="button" data-tx-aria="voltar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg></button><h2 id="sheetTitle"></h2><div class="spd" role="group" data-tx-aria="velocidade">
+            <button class="btn sp" data-s="0.5" aria-pressed="false">0.5x</button>
+            <button class="btn sp" data-s="1" aria-pressed="true">1x</button>
+            <button class="btn sp" data-s="2" aria-pressed="false">2x</button>
+          </div></div>
+      <div class="sbody">
+        <div id="cv"><button class="vreset vcol" id="freeFlip" type="button" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20V4Z"/></svg></button><button class="vreset vcol" id="simCol" data-tx-aria="variar_cores"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12Z"/></svg></button><button class="vreset" id="viewReset" data-tx-aria="restaurar_vista"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7.47,21.5C4.2,19.94 1.86,16.76 1.5,13H0C0.5,19.16 5.66,24 11.95,24L12.61,23.97L8.8,20.16L7.47,21.5M8.36,14.96C8.17,14.96 8,14.93 7.84,14.88C7.68,14.82 7.55,14.75 7.44,14.64C7.33,14.54 7.24,14.42 7.18,14.27C7.12,14.13 7.09,13.97 7.09,13.8H5.79C5.79,14.16 5.86,14.5 6,14.75C6.14,15 6.33,15.25 6.56,15.44C6.8,15.62 7.07,15.76 7.38,15.85C7.68,15.95 8,16 8.34,16C8.71,16 9.06,15.95 9.37,15.85C9.69,15.75 9.97,15.6 10.2,15.41C10.43,15.22 10.62,15 10.75,14.69C10.88,14.4 10.95,14.08 10.95,13.72C10.95,13.53 10.93,13.34 10.88,13.16C10.83,13 10.76,12.81 10.65,12.65C10.55,12.5 10.41,12.35 10.25,12.22C10.08,12.09 9.88,12 9.64,11.91C9.84,11.82 10,11.71 10.16,11.58C10.31,11.45 10.43,11.31 10.53,11.16C10.63,11 10.7,10.86 10.75,10.7C10.8,10.54 10.82,10.38 10.82,10.22C10.82,9.86 10.76,9.54 10.64,9.26C10.5,9 10.35,8.75 10.13,8.57C9.93,8.38 9.66,8.24 9.36,8.14C9.05,8.05 8.71,8 8.34,8C8,8 7.65,8.05 7.34,8.16C7.04,8.27 6.77,8.42 6.55,8.61C6.34,8.8 6.17,9 6.04,9.28C5.92,9.54 5.86,9.82 5.86,10.13H7.16C7.16,9.96 7.19,9.81 7.25,9.68C7.31,9.55 7.39,9.43 7.5,9.34C7.61,9.25 7.73,9.17 7.88,9.12C8.03,9.07 8.18,9.04 8.36,9.04C8.76,9.04 9.06,9.14 9.25,9.35C9.44,9.55 9.54,9.84 9.54,10.21C9.54,10.39 9.5,10.55 9.46,10.7C9.41,10.85 9.32,10.97 9.21,11.07C9.1,11.17 8.96,11.25 8.8,11.31C8.64,11.37 8.44,11.4 8.22,11.4H7.45V12.43H8.22C8.44,12.43 8.64,12.45 8.82,12.5C9,12.55 9.15,12.63 9.27,12.73C9.39,12.84 9.5,12.97 9.56,13.13C9.63,13.29 9.66,13.5 9.66,13.7C9.66,14.11 9.54,14.42 9.31,14.63C9.08,14.86 8.76,14.96 8.36,14.96M16.91,9.04C16.59,8.71 16.21,8.45 15.77,8.27C15.34,8.09 14.85,8 14.31,8H11.95V16H14.25C14.8,16 15.31,15.91 15.76,15.73C16.21,15.55 16.6,15.3 16.92,14.97C17.24,14.64 17.5,14.24 17.66,13.78C17.83,13.31 17.92,12.79 17.92,12.21V11.81C17.92,11.23 17.83,10.71 17.66,10.24C17.5,9.77 17.23,9.37 16.91,9.04M16.5,12.2C16.5,12.62 16.47,13 16.38,13.33C16.28,13.66 16.14,13.95 15.95,14.18C15.76,14.41 15.5,14.59 15.24,14.71C14.95,14.83 14.62,14.89 14.25,14.89H13.34V9.12H14.31C15.03,9.12 15.58,9.35 15.95,9.81C16.33,10.27 16.5,10.93 16.5,11.8M11.95,0L11.29,0.03L15.1,3.84L16.43,2.5C19.7,4.06 22.04,7.23 22.39,11H23.89C23.39,4.84 18.24,0 11.95,0Z"/></svg></button><button class="vreset vturn" id="turnL" data-tx-aria="girar_esquerda"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg></button><button class="vreset vturn r" id="turnR" data-tx-aria="girar_direita"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/></svg></button><svg id="cvOv" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>
+        <div class="ctrl">
+          <button class="btn" id="resetBtn" data-tx-aria="repetir"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z"/></svg></button>
+          <button class="btn" id="playBtn" aria-pressed="false" data-tx-aria="reproduzir"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M8,5.14V19.14L19,12.14L8,5.14Z"/></svg></button>
+          <button class="btn" id="lineBtn" aria-pressed="true" data-tx-aria="uma_linha"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3,5V19L11,12M13,19H16V5H13M18,5V19H21V5"/></svg></button>
+          <button class="btn" id="rewBtn" aria-pressed="false" data-tx-aria="voltar_reverso"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M11.5,12L20,18V6M11,18V6L2.5,12L11,18Z"/></svg></button>
+          <button class="btn" id="restartBtn" data-tx-aria="voltar_inicio"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"/></svg></button>
+          <button class="btn fbtn" id="freeSolve" type="button" data-tx-aria="resolver" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7.5,5.6L5,7L6.4,4.5L5,2L7.5,3.4L10,2L8.6,4.5L10,7L7.5,5.6M19.5,15.4L22,14L20.6,16.5L22,19L19.5,17.6L17,19L18.4,16.5L17,14L19.5,15.4M22,2L20.6,4.5L22,7L19.5,5.6L17,7L18.4,4.5L17,2L19.5,3.4L22,2M13.34,12.78L15.78,10.34L13.66,8.22L11.22,10.66L13.34,12.78M14.37,7.29L16.71,9.63C17.1,10 17.1,10.65 16.71,11.04L5.04,22.71C4.65,23.1 4,23.1 3.63,22.71L1.29,20.37C0.9,20 0.9,19.35 1.29,18.96L12.96,7.29C13.35,6.9 14,6.9 14.37,7.29Z"/></svg></button>
+          <button class="btn fbtn" id="freeScramble" type="button" data-tx-aria="embaralhar" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M14.83,13.41L13.42,14.82L16.55,17.95L14.5,20H20V14.5L17.96,16.54L14.83,13.41M14.5,4L16.54,6.04L4,18.59L5.41,20L17.96,7.46L20,9.5V4M10.59,9.17L5.41,4L4,5.41L9.17,10.59L10.59,9.17Z"/></svg></button>
+          <button class="btn fbtn" id="freeAlgs" type="button" aria-pressed="true" data-tx-aria="algs" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7,13V11H21V13H7M7,19V17H21V19H7M7,7V5H21V7H7M3,8V5H2V4H4V8H3M2,10H4V10.9L2.8,12H4V13H2V12.1L3.2,11H2V10M3,17V16.5H2V15.5H4V18.5H3V19H4V20H2V19H3V17.5H2V17H3Z"/></svg></button>
+        </div>
+        <div class="sl"><input type="range" id="slider" min="0" max="1" value="0" step="1" data-tx-aria="movimento"><span class="lbl" id="stepLbl"></span></div>
+        <div id="cvPick" hidden></div>
+        <div id="cvOdds" class="oddsBox" hidden></div>
+        <div class="alg" id="mAlg"></div>
+      </div>
+    </div>
+    <div class="sheet" id="camSheet" hidden role="region" aria-labelledby="camTitle">
+      <div class="sh"><button class="btn" id="camBack" type="button" data-tx-aria="voltar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg></button><h2 id="camTitle" data-tx="foto_titulo"></h2></div>
+      <div class="sbody">
+        <div id="camView"><video id="camVideo" autoplay playsinline muted></video><canvas id="camPhoto" width="640" height="640" hidden></canvas><svg id="camOv" viewBox="0 0 1 1" preserveAspectRatio="none"><g id="camG"></g></svg></div>
+        <div class="camNote" id="camNote" data-tx="camera_nota"></div>
+        <div class="camAct">
+          <button class="btn shutter" id="shutter" data-tx-aria="tirar_foto" hidden><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z"/></svg></button>
+          <label class="btn pick" id="pickLbl" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z"/></svg><span id="pickTxt" data-tx="tirar_foto"></span><input class="sr" type="file" id="pickFile" accept="image/*" capture="environment"></label>
+          <label class="btn pick" id="libLbl"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M8.5,13.5L11,16.5L14.5,12L19,18H5M21,19V5C21,3.89 20.1,3 19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19Z"/></svg><span data-tx="selecionar_foto"></span><input class="sr" type="file" id="libFile" accept="image/*"></label>
+        </div>
+      </div>
+    </div>
+    <div class="sheet" id="resSheet" hidden role="region" aria-labelledby="resTitle">
+      <div class="sh"><button class="btn" id="resBack" type="button" data-tx-aria="voltar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg></button><h2 id="resTitle" data-tx="leitura_titulo"></h2></div>
+      <div class="sbody">
+        <div id="resView"><canvas id="resPhoto" width="640" height="640"></canvas><svg id="resOv" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>
+        <div class="resMsg" id="resMsg" hidden></div>
+        <div class="resAlgs" id="resAlgs"></div>
+      </div>
+    </div>
+    <div class="sheet" id="setSheet" hidden role="region" aria-labelledby="setTitle">
+      <div class="sh"><button class="rbtn hb" id="setCancel" data-tx-aria="cancelar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg></button><h2 id="setTitle" data-tx="configuracoes"></h2><button class="rbtn hb" id="setOk" data-tx-aria="confirmar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></svg></button></div>
+      <p id="buildInfo">/*BUILD*/</p>
+      <div class="sbody setBody"><section class="optSec" aria-labelledby="secMain"><h3 id="secMain"></h3><div class="optBox optRows"><label class="optRow" for="setMain"><input type="checkbox" id="setMain"><span><span class="optHead" id="setMainLbl"></span></span></label><label class="optRow" for="setNoRot"><input type="checkbox" id="setNoRot"><span><span class="optHead" id="setNoRotLbl"></span></span></label><label class="optRow" for="setOld"><input type="checkbox" id="setOld"><span><span class="optHead" id="setOldLbl"></span></span></label></div></section><section class="optSec" aria-labelledby="secAlg"><h3 id="secAlg" data-tx="algoritmos"></h3><div class="optBoxes" id="algBoxes" role="group" data-tx-aria="conjunto_de_algoritmos"></div></section><p class="optSec setNote" id="setStorage"></p></div>
+    </div>
+    <div class="toast" id="toast" hidden role="status"></div>
+  </main>
+</div>
+<!-- embedded parts, gzip + base64: unpacked once at start -->
+<script type="text/plain" id="threeGz">/*THREE*/</script>
+<script type="text/plain" id="wasmGz">/*WASM*/</script>
+<script type="text/plain" id="dataGz">/*DATA*/</script>
+<script type="text/plain" id="shellJs">/*SHELL*/</script>
+<script>
+window.gunzip = async (id) => {
+  const bin = atob(document.getElementById(id).textContent.trim()), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+};
+(async () => {
+  const run = (code) => { const sc = document.createElement('script'); sc.textContent = code; document.head.appendChild(sc); };
+  const [three, wasm, data] = await Promise.all([gunzip('threeGz'), gunzip('wasmGz'), gunzip('dataGz')]);
+  run(new TextDecoder().decode(three));
+  window.WASM_BYTES = wasm; window.DATA_TEXT = new TextDecoder().decode(data);
+  run(document.getElementById('shellJs').textContent);
+})();
+</script>

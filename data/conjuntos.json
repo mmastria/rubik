@@ -1,0 +1,1769 @@
+{
+ "rules": [
+  "lista-na-ordem-da-fonte",
+  "lista-separar-principais",
+  "foto-pecas-legais",
+  "foto-recorte-amplo",
+  "foto-apresentacao-em-duas-fases",
+  "foto-mostrar-ate-40-casos",
+  "foto-centro-de-cima-obrigatorio",
+  "aba-desselecionar-ao-tocar-de-novo",
+  "simulador-livre-circulos-de-cor",
+  "simulador-livre-descobrir-cores",
+  "simulador-livre-resolver",
+  "foto-sem-etapa-para-simulador",
+  "simulador-livre-embaralhar",
+  "simulador-livre-alternar-inicio",
+  "simulador-livre-algs",
+  "algs-gatilhos-nomeados",
+  "selecao-manual-so-cores-legais",
+  "simulador-livre-so-centros",
+  "simulador-livre-resolver-parcial",
+  "simulador-toque-lateral-passo",
+  "simulador-toque-no-passo",
+  "lupa-no-estado-atual"
+ ],
+ "casos_referencia": "cfopstd",
+ "esquema": {
+  "U": "Y",
+  "D": "W",
+  "F": "R",
+  "B": "O",
+  "R": "G",
+  "L": "B"
+ },
+ "notacao": {
+  "nota": "Como os movimentos aparecem nos dados. X' inverte e X2 dobra cada movimento da substituição, na mesma ordem.",
+  "substituir": {
+   "M": "Rw' R",
+   "E": "Dw D'",
+   "S": "Fw F'",
+   "r": "Rw",
+   "l": "Lw",
+   "u": "Uw",
+   "d": "Dw",
+   "f": "Fw",
+   "b": "Bw"
+  }
+ },
+ "gatilhos": {
+  "nota": "Sequências com nome popular (e seus espelhos, mão esquerda, derivados por espelhamento com o nome + ' esquerda'): na lista de movimentos ficam entre parênteses, com o nome à direita (maior primeiro quando se sobrepõem). Só elas levam parênteses; grupos repetidos (x2, x3...) levam colchetes.",
+  "lista": [
+   {
+    "nome": "Sune",
+    "seq": "R U R' U R U2 R'"
+   },
+   {
+    "nome": "Antisune",
+    "seq": "R U2 R' U' R U' R'"
+   },
+   {
+    "nome": "Niklas",
+    "seq": "R U' L' U R' U' L"
+   },
+   {
+    "nome": "Fruruf",
+    "seq": "F R U R' U' F'"
+   },
+   {
+    "nome": "sexy-move",
+    "seq": "R U R' U'"
+   },
+   {
+    "nome": "sexy reverso",
+    "seq": "U R U' R'"
+   },
+   {
+    "nome": "sledge",
+    "seq": "R' F R F'"
+   },
+   {
+    "nome": "hedge",
+    "seq": "F R' F' R"
+   }
+  ]
+ },
+ "figuras": {
+  "par-do-slot": {
+   "nota": "F2L: vista 3D; o par do slot frente-direita com as cores reais, o slot em cinza claro, os outros slots e a camada de cima em cinza, as duas camadas de baixo com as cores reais.",
+   "vista": "perspectiva",
+   "faces": [
+    "R",
+    "U",
+    "F"
+   ],
+   "pecas-do-caso": [
+    [
+     1,
+     -1,
+     1
+    ],
+    [
+     1,
+     0,
+     1
+    ]
+   ],
+   "fixas": {
+    "y": [
+     -1,
+     0
+    ]
+   },
+   "cores": [
+    {
+     "se": "peca-do-caso",
+     "cor": "real"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        1,
+        -1,
+        1
+       ],
+       [
+        1,
+        0,
+        1
+       ]
+      ]
+     },
+     "cor": "l"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        -1,
+        -1,
+        1
+       ],
+       [
+        -1,
+        0,
+        1
+       ],
+       [
+        1,
+        -1,
+        -1
+       ],
+       [
+        1,
+        0,
+        -1
+       ]
+      ]
+     },
+     "cor": "g"
+    },
+    {
+     "se": {
+      "y": [
+       -1,
+       0
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "cor": "g"
+    }
+   ]
+  },
+  "orientacao": {
+   "nota": "OLL: vista planificada; amarelo onde é amarelo, o resto cinza.",
+   "vista": "planificada",
+   "cores": [
+    {
+     "se": {
+      "cor": [
+       "Y"
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "cor": "g"
+    }
+   ]
+  },
+  "pll-do-arquivo": {
+   "nota": "PLL: vista planificada lida do arquivo (cores do PDF O Cubo), face de cima toda amarela.",
+   "vista": "planificada",
+   "arquivo": "ref/pdf_pll.json",
+   "face-de-cima": "Y"
+  },
+  "canto-da-base": {
+   "nota": "Camadas, 1ª camada: vista 3D; o canto do slot frente-direita com as cores reais, o slot em cinza claro, a cruz branca e os centros com as cores reais, o resto cinza.",
+   "vista": "perspectiva",
+   "faces": [
+    "R",
+    "U",
+    "F"
+   ],
+   "pecas-do-caso": [
+    [
+     1,
+     -1,
+     1
+    ]
+   ],
+   "fixas": {
+    "y": [
+     -1
+    ]
+   },
+   "cores": [
+    {
+     "se": "peca-do-caso",
+     "cor": "real"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        1,
+        -1,
+        1
+       ]
+      ]
+     },
+     "cor": "l"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        -1,
+        -1,
+        1
+       ],
+       [
+        1,
+        -1,
+        -1
+       ]
+      ]
+     },
+     "cor": "g"
+    },
+    {
+     "se": {
+      "y": [
+       -1
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        0,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "cor": "g"
+    }
+   ]
+  },
+  "aresta-do-meio": {
+   "nota": "Camadas, 2ª camada: vista 3D; a aresta do slot frente-direita com as cores reais, o slot em cinza claro, a 1ª camada com as cores reais, o resto cinza.",
+   "vista": "perspectiva",
+   "faces": [
+    "R",
+    "U",
+    "F"
+   ],
+   "pecas-do-caso": [
+    [
+     1,
+     0,
+     1
+    ]
+   ],
+   "fixas": {
+    "y": [
+     -1,
+     0
+    ]
+   },
+   "cores": [
+    {
+     "se": "peca-do-caso",
+     "cor": "real"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        1,
+        0,
+        1
+       ]
+      ]
+     },
+     "cor": "l"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        -1,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        -1
+       ]
+      ]
+     },
+     "cor": "g"
+    },
+    {
+     "se": {
+      "y": [
+       -1,
+       0
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "se": {
+      "posicoes": [
+       [
+        0,
+        1,
+        0
+       ]
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "cor": "g"
+    }
+   ]
+  },
+  "cruz-orientacao": {
+   "nota": "Camadas, cruz amarela: planificada; só o amarelo das arestas (e do centro), cantos em cinza.",
+   "vista": "planificada",
+   "cores": [
+    {
+     "se": {
+      "posicoes": [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        -1
+       ],
+       [
+        -1,
+        1,
+        1
+       ],
+       [
+        -1,
+        1,
+        -1
+       ]
+      ]
+     },
+     "cor": "g"
+    },
+    {
+     "se": {
+      "cor": [
+       "Y"
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "cor": "g"
+    }
+   ],
+   "rules": [
+    "foto-reconhecer-orientacao",
+    "foto-comparar-so-cor-de-cima",
+    "foto-cantos-nao-contam"
+   ]
+  },
+  "cruz-permutacao": {
+   "nota": "Camadas, arestas amarelas: planificada; arestas com as cores reais, cantos em cinza.",
+   "vista": "planificada",
+   "cores": [
+    {
+     "se": {
+      "posicoes": [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        -1
+       ],
+       [
+        -1,
+        1,
+        1
+       ],
+       [
+        -1,
+        1,
+        -1
+       ]
+      ]
+     },
+     "cor": "g"
+    },
+    {
+     "cor": "real"
+    }
+   ],
+   "rules": [
+    "foto-reconhecer-orientacao",
+    "foto-cantos-nao-contam"
+   ]
+  },
+  "quinas-permutacao": {
+   "nota": "Camadas, cantos no lugar: planificada com todas as cores reais.",
+   "vista": "planificada",
+   "cores": [
+    {
+     "cor": "real"
+    }
+   ],
+   "rules": [
+    "foto-reconhecer-orientacao"
+   ]
+  },
+  "quinas-orientacao": {
+   "nota": "Camadas, cantos virados: planificada; amarelo onde é amarelo, o resto cinza.",
+   "vista": "planificada",
+   "cores": [
+    {
+     "se": {
+      "cor": [
+       "Y"
+      ]
+     },
+     "cor": "real"
+    },
+    {
+     "cor": "g"
+    }
+   ],
+   "rules": [
+    "foto-reconhecer-orientacao",
+    "foto-comparar-so-cor-de-cima"
+   ]
+  }
+ },
+ "cores": {
+  "Y": "#FFD500",
+  "W": "#FFFFFF",
+  "R": "#D32F2F",
+  "O": "#FF8F1F",
+  "G": "#2E9E4F",
+  "B": "#1565C0",
+  "g": "#404040",
+  "l": "#9a9a9a",
+  "corpo": "#0b0b0d"
+ },
+ "textos": {
+  "app": {
+   "abas": "Etapas",
+   "camera": "Ler o cubo pela câmera",
+   "configuracoes": "Configurações",
+   "restaurar_vista": "Restaurar vista",
+   "variar_cores": "Variar as cores do padrão",
+   "girar_esquerda": "Girar o cubo para a esquerda",
+   "girar_direita": "Girar o cubo para a direita",
+   "reproduzir": "Reproduzir",
+   "pausar": "Pausar",
+   "uma_linha": "Uma linha por vez",
+   "voltar_reverso": "Voltar (reverso)",
+   "repetir": "Repetir",
+   "voltar_inicio": "Voltar ao início",
+   "velocidade": "Velocidade",
+   "movimento": "Movimento",
+   "abrir_caso": "Abrir {caso} em 3D",
+   "sem_3d": "3D indisponível neste navegador.",
+   "foto_titulo": "Foto do cubo",
+   "foto_titulo_etapa": "Foto · {etapa}",
+   "camera_nota": "Face amarela em cima e duas laterais visíveis, encaixadas na guia.",
+   "camera_nota_sem_video": "Toque em Tirar foto: face amarela em cima e duas laterais visíveis, o cubo bem iluminado.",
+   "tirar_foto": "Tirar foto",
+   "refazer": "Refazer",
+   "selecionar_foto": "Selecionar foto",
+   "analisando": "Analisando a foto…",
+   "foto_ruim": "Não consegui isolar o cubo na foto (posicionamento ou iluminação inadequados). Tire outra foto.",
+   "foto_cores": "Não consegui identificar as cores da foto com segurança (luz inadequada ou reflexo). Tire outra foto.",
+   "leitura_titulo": "Leitura",
+   "leitura_titulo_etapa": "Leitura · {etapa}",
+   "cancelar": "Cancelar",
+   "voltar": "Voltar",
+   "alternativas": "Alternativas",
+   "sequencia": "Sequência",
+   "ajustes": "Ajustes",
+   "grupo_abrir_fechar": "Abrir ou fechar o grupo",
+   "grupos_abrir_todos": "Abrir todos os grupos",
+   "grupos_recolher": "Fechar todos os grupos",
+   "etapa_so_principais": "Só este grupo vale nas soluções desta etapa",
+   "selecionar": "Selecionar",
+   "confirmar": "Confirmar",
+   "casos_possiveis": "{n} casos possíveis, do mais provável ao menos provável. Toque num para ver as peças usadas.",
+   "aviso_parecido": "Parecido com: ",
+   "aviso_mostrando": " (mostrando {m})",
+   "aviso_reconhecido": "Reconhecido: ",
+   "erro_topo_ilegivel": "Não consegui identificar a cor do centro de cima (topo). Ele precisa ser amarelo: confira o enquadramento da guia e a luz.",
+   "erro_topo_cor": "O centro de cima foi lido como {cor}, mas precisa ser amarelo.",
+   "erro_laterais_ilegiveis": "Não consegui identificar os centros das duas laterais (esquerda e direita). Confira se a guia está sobre os centros.",
+   "erro_esquerda_ilegivel": "Não consegui identificar o centro da lateral esquerda.",
+   "erro_direita_ilegivel": "Não consegui identificar o centro da lateral direita.",
+   "erro_esquerda_cor": "O centro da lateral esquerda foi lido como {cor}, mas uma lateral só pode ser vermelha, verde, laranja ou azul (o amarelo fica em cima).",
+   "erro_direita_cor": "O centro da lateral direita foi lido como {cor}, mas uma lateral só pode ser vermelha, verde, laranja ou azul (o amarelo fica em cima).",
+   "erro_laterais_nao_vizinhas": "As laterais lidas ({esq} à esquerda e {dir} à direita) não existem lado a lado neste cubo. Com o amarelo em cima, esquerda e direita só podem ser: vermelho e verde, verde e laranja, laranja e azul, ou azul e vermelho.",
+   "erro_nenhum_caso": "Centros reconhecidos (topo {cima}, esquerda {esq}, direita {dir}), mas o cubo não está posicionado para nenhum dos casos de {etapa}.",
+   "algoritmos": "Metodologias",
+   "parciais": "Parciais",
+   "principais_titulo": "Algoritmos",
+   "config_sem_salvar": "Este navegador não deixa o app guardar as configurações: elas valem só até fechar o app.",
+   "sem_giros_opcao": "Não executar giros (x, y, z)",
+   "mascara_208_opcao": "Mascaramento 208",
+   "principais_opcao": "Mostrar só os algoritmos principais",
+   "botao_ver_no_simulador": "Ver no simulador",
+   "conjunto_de_algoritmos": "Lista de metodologias",
+   "nomes_cores": {
+    "Y": "amarelo",
+    "W": "branco",
+    "R": "vermelho",
+    "O": "laranja",
+    "G": "verde",
+    "B": "azul"
+   },
+   "erro_centros_impossiveis": "Os centros lidos ({cima} em cima, {esq} à esquerda e {dir} à direita) não existem nessa posição neste cubo. Confira a guia e a luz.",
+   "outros_algoritmos": "Outros Algoritmos",
+   "principais": "Principais",
+   "simulador_titulo": "Simulador",
+   "cores_circulos": "Definir as cores nos círculos",
+   "resolver": "Solve",
+   "botao_simulador": "Simulador",
+   "leitura_titulo_livre": "Leitura do cubo",
+   "foto_titulo_livre": "Foto do cubo",
+   "limpar_cor": "Sem cor",
+   "prob_filtro": "filtro",
+   "prob_estoque": "Disponibilidade",
+   "prob_estoque_f": "usadas ≤ 9",
+   "prob_atual": "Cor atual",
+   "prob_atual_f": "oferecida 1ª",
+   "prob_ordem": "Ordem",
+   "prob_ordem_f": "posição inversa",
+   "prob_f_etapa": "Regras da etapa",
+   "prob_f_etapa_f": "só as permitidas",
+   "prob_f_pecas": "Peças legais",
+   "prob_f_pecas_f": "encaixam nas peças",
+   "prob_f_cubo": "Análise do cubo",
+   "prob_f_cubo_f": "peças e paridade",
+   "prob_f_juntas": "Legais juntas",
+   "prob_f_juntas_f": "em todos os adesivos",
+   "prob_foto": "Cor da foto",
+   "prob_foto_f": "e^(−1,5 × custo)",
+   "prob_regra": "Regra da etapa",
+   "prob_regra_f": "proibida e^(−1,5×0,5); impossível e^(−1,5×3)",
+   "prob_nota": "Nota",
+   "prob_nota_f": "foto × regra (média, sem foto)",
+   "prob_percentual": "Percentual",
+   "prob_percentual_f": "nota ÷ Σ notas",
+   "prob_aria": "Critérios do percentual",
+   "aviso_faltam_cores": "Faltam {n} cores. Defina-as nos círculos (?) ou use a descoberta.",
+   "calculando": "Calculando a solução…",
+   "erro_solve_centros": "Os centros não seguem o esquema de cores deste cubo.",
+   "erro_solve_peca": "Há uma peça que não existe num cubo (combinação de cores impossível).",
+   "erro_solve_repetida": "A mesma peça aparece duas vezes.",
+   "erro_solve_quina_torcida": "Cubo impossível: uma quina está torcida.",
+   "erro_solve_aresta_virada": "Cubo impossível: uma aresta está virada.",
+   "erro_solve_paridade": "Cubo impossível: duas peças estão trocadas.",
+   "erro_solve_incompleto": "Faltam cores.",
+   "erro_solve_tempo": "Não achei a solução a tempo. Tente de novo.",
+   "aviso_ja_resolvido": "O cubo já está resolvido.",
+   "embaralhar": "Scramble",
+   "alternar_inicio": "Alternar entre só os centros e o cubo montado",
+   "algs": "Algs",
+   "etapa_cruz": "Cruz",
+   "erro_algs": "Não deu para resolver só com os algoritmos de {m}.",
+   "bloco_esquerdo": "bloco esquerdo",
+   "bloco_direito": "bloco direito",
+   "sem_cor_possivel": "Nenhuma cor é possível aqui sem quebrar uma regra: corrija primeiro as outras cores."
+  },
+  "pdf": {
+   "notacoes": "Notações",
+   "duas_camadas": "2 camadas",
+   "cubo_inteiro": "cubo inteiro"
+  }
+ },
+ "adelf": {
+  "nome": "CFOP Adel Fonseca",
+  "abrev": "CFOP Adl",
+  "ordem": 1,
+  "padrao": true,
+  "origem": {
+   "F2L": {
+    "texto": "O Cubo, de Adel Fonseca (YouTube @ytcubo.oficial)",
+    "url": "https://youtu.be/-bDumRwKVqw",
+    "nota": "PDF F2L - O CUBO 2024.pdf fornecido pelo usuário (41 casos, em grupos).",
+    "curto": "O Cubo (YouTube @ytcubo.oficial)"
+   },
+   "OLL": {
+    "texto": "O Cubo, de Adel Fonseca (YouTube @ytcubo.oficial)",
+    "url": "https://www.youtube.com/@ytcubo.oficial",
+    "nota": "PDF O_CUBO_-_OLL.pdf fornecido pelo usuário.",
+    "curto": "O Cubo (YouTube @ytcubo.oficial)"
+   },
+   "PLL": {
+    "texto": "O Cubo, de Adel Fonseca (YouTube @ytcubo.oficial)",
+    "url": "https://www.youtube.com/@ytcubo.oficial",
+    "nota": "PDF O_Cubo_-_PLL.pdf fornecido pelo usuário; também é a referência das figuras de PLL de todas as metodologias.",
+    "curto": "O Cubo (YouTube @ytcubo.oficial)"
+   }
+  },
+  "rules": [],
+  "etapas": {
+   "F2L": {
+    "rules": [
+     "vista-perspectiva",
+     "foto-reconhecer-par-do-slot",
+     "foto-pecas-do-caso-validas",
+     "simulador-caso-centros-e-pecas-definidos",
+     "foto-cruz-de-baixo-montada"
+    ],
+    "fonte": {
+     "arquivo": "fontes/adelf_f2l.json",
+     "formato": "json-lista",
+     "agrupamento": {
+      "modo": "exato"
+     }
+    },
+    "titulo": "F2L {id}",
+    "figura": "par-do-slot",
+    "grupos": [
+     {
+      "nome": "Sticker branco na lateral – Cores na face U são diferentes",
+      "ids": [
+       "5",
+       "6",
+       "7",
+       "8",
+       "9",
+       "10"
+      ]
+     },
+     {
+      "nome": "Sticker branco na lateral – Cores na face U são iguais",
+      "ids": [
+       "11",
+       "12",
+       "13",
+       "14"
+      ]
+     },
+     {
+      "nome": "Peças do par separadas – Sticker branco na face U",
+      "ids": [
+       "15",
+       "16",
+       "17",
+       "18"
+      ]
+     },
+     {
+      "nome": "Peças conectadas incorretamente",
+      "ids": [
+       "19",
+       "20",
+       "21",
+       "22",
+       "23",
+       "24"
+      ]
+     },
+     {
+      "nome": "Canto no lugar certo, Meio na face U",
+      "ids": [
+       "25",
+       "26",
+       "27",
+       "28",
+       "29",
+       "30"
+      ]
+     },
+     {
+      "nome": "Meio no lugar certo – Canto na face U",
+      "ids": [
+       "31",
+       "32",
+       "33",
+       "34",
+       "35",
+       "36"
+      ]
+     },
+     {
+      "nome": "Canto e meio na posição correta",
+      "ids": [
+       "37",
+       "38",
+       "39",
+       "40",
+       "41"
+      ]
+     }
+    ],
+    "principais": [
+     "1",
+     "2",
+     "3",
+     "4"
+    ],
+    "nome_principais": "Casos básicos",
+    "objetivo": "f2l"
+   },
+   "OLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "foto-reconhecer-orientacao",
+     "foto-comparar-so-cor-de-cima",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo"
+    ],
+    "fonte": {
+     "arquivo": "fontes/adelf_oll.json",
+     "formato": "json-lista",
+     "agrupamento": {
+      "modo": "exato"
+     }
+    },
+    "ordem": {
+     "ids": [
+      "27",
+      "26",
+      "21",
+      "22",
+      "24",
+      "25",
+      "23",
+      "45",
+      "33",
+      "6",
+      "5",
+      "34",
+      "46",
+      "36",
+      "38",
+      "28",
+      "57",
+      "31",
+      "32",
+      "43",
+      "44",
+      "51",
+      "56",
+      "52",
+      "55",
+      "9",
+      "10",
+      "35",
+      "37",
+      "13",
+      "14",
+      "16",
+      "15",
+      "29",
+      "30",
+      "41",
+      "42",
+      "48",
+      "47",
+      "49",
+      "50",
+      "54",
+      "53",
+      "7",
+      "8",
+      "11",
+      "12",
+      "39",
+      "40",
+      "1",
+      "2",
+      "3",
+      "4",
+      "18",
+      "19",
+      "17",
+      "20"
+     ],
+     "nota": "ordem em que a fonte original mostra os casos"
+    },
+    "titulo": "OLL {id}",
+    "figura": "orientacao",
+    "grupos_principais": [
+     {
+      "nome": "Two Looks 1 - Cruz",
+      "ids": [
+       "45",
+       "44"
+      ]
+     },
+     {
+      "nome": "Two Looks 2 - Cantos",
+      "ids": [
+       "21",
+       "22",
+       "23",
+       "24",
+       "25",
+       "26",
+       "27"
+      ]
+     }
+    ],
+    "grupos": [
+     {
+      "nome": "Todos os meios orientados",
+      "ids": [
+       "21",
+       "22",
+       "23",
+       "24",
+       "25",
+       "26",
+       "27"
+      ]
+     },
+     {
+      "nome": "Formato de T",
+      "ids": [
+       "33",
+       "45"
+      ]
+     },
+     {
+      "nome": "Squares - “quadrados”",
+      "ids": [
+       "5",
+       "6"
+      ]
+     },
+     {
+      "nome": "Formato de C",
+      "ids": [
+       "34",
+       "46"
+      ]
+     },
+     {
+      "nome": "Formato de W",
+      "ids": [
+       "36",
+       "38"
+      ]
+     },
+     {
+      "nome": "Cantos corretos, meios invertidos",
+      "ids": [
+       "28",
+       "57"
+      ]
+     },
+     {
+      "nome": "Formato de P",
+      "ids": [
+       "31",
+       "32",
+       "43",
+       "44"
+      ]
+     },
+     {
+      "nome": "Formato de I - “linha”",
+      "ids": [
+       "51",
+       "52",
+       "55",
+       "56"
+      ]
+     },
+     {
+      "nome": "Formato fish - “peixe”",
+      "ids": [
+       "9",
+       "10",
+       "35",
+       "37"
+      ]
+     },
+     {
+      "nome": "Knight Move - “movimento do cavalo” (xadrez)",
+      "ids": [
+       "13",
+       "14",
+       "15",
+       "16"
+      ]
+     },
+     {
+      "nome": "Formatos estranhos",
+      "ids": [
+       "29",
+       "30",
+       "41",
+       "42"
+      ]
+     },
+     {
+      "nome": "Formatos de L",
+      "ids": [
+       "47",
+       "48",
+       "49",
+       "50",
+       "53",
+       "54"
+      ]
+     },
+     {
+      "nome": "Formato de relâmpago",
+      "ids": [
+       "7",
+       "8",
+       "11",
+       "12",
+       "39",
+       "40"
+      ]
+     },
+     {
+      "nome": "Sem meios orientados corretamente - “ponto”",
+      "ids": [
+       "1",
+       "2",
+       "3",
+       "4",
+       "17",
+       "18",
+       "19",
+       "20"
+      ]
+     }
+    ],
+    "objetivo": "oll"
+   },
+   "PLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "simulador-revelar-cores-no-fim",
+     "foto-reconhecer-permutacao",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo",
+     "foto-topo-todo-na-cor-de-cima"
+    ],
+    "fonte": {
+     "arquivo": "fontes/adelf_pll.json",
+     "formato": "json-lista",
+     "agrupamento": {
+      "modo": "exato"
+     },
+     "ajustes": {
+      "arquivo": "ajustes/adelf_pll.json",
+      "estilo": "linhas-proprias"
+     }
+    },
+    "titulo": "{id}",
+    "figura": "pll-do-arquivo",
+    "grupos_principais": [
+     {
+      "nome": "Two Looks 1 - Cantos",
+      "ids": [
+       "Aa",
+       "E"
+      ]
+     },
+     {
+      "nome": "Two Looks 2 - Meios",
+      "ids": [
+       "Ua",
+       "Ub",
+       "H",
+       "Z"
+      ]
+     }
+    ],
+    "grupos": [
+     {
+      "nome": "Apenas Permutação de Meios",
+      "ids": [
+       "Ua",
+       "Ub",
+       "H",
+       "Z"
+      ]
+     },
+     {
+      "nome": "Apenas Permutação de Cantos",
+      "ids": [
+       "Aa",
+       "Ab",
+       "E"
+      ]
+     },
+     {
+      "nome": "Trocar um Conjunto de Cantos Adjacentes",
+      "ids": [
+       "Ra",
+       "Rb",
+       "Ja",
+       "Jb",
+       "T",
+       "F"
+      ]
+     },
+     {
+      "nome": "Trocar um Conjunto de Cantos Opostos",
+      "ids": [
+       "V",
+       "Y",
+       "Na",
+       "Nb"
+      ]
+     },
+     {
+      "nome": "Permutações G (Ciclos Duplos)",
+      "ids": [
+       "Ga",
+       "Gb",
+       "Gc",
+       "Gd"
+      ]
+     }
+    ],
+    "objetivo": "pll"
+   }
+  },
+  "intuitivas": [
+   {
+    "objetivo": "cross",
+    "nome": "Cruz"
+   }
+  ]
+ },
+ "cfopstd": {
+  "nome": "CFOP Standard",
+  "abrev": "CFOP Std",
+  "ordem": 2,
+  "padrao": false,
+  "origem": {
+   "F2L": {
+    "texto": "CFOP Standard",
+    "url": null,
+    "nota": null,
+    "curto": ""
+   },
+   "OLL": {
+    "texto": "solvethecube.com",
+    "url": "https://solvethecube.com/algorithms",
+    "nota": null,
+    "curto": "solvethecube.com"
+   },
+   "PLL": {
+    "texto": "speedcube.com.au",
+    "url": "https://www.speedcube.com.au/blogs/pll-3x3-cfop-algorithms",
+    "nota": null,
+    "curto": "speedcube.com.au"
+   }
+  },
+  "rules": [],
+  "etapas": {
+   "F2L": {
+    "rules": [
+     "vista-perspectiva",
+     "foto-reconhecer-par-do-slot",
+     "foto-pecas-do-caso-validas",
+     "simulador-caso-centros-e-pecas-definidos",
+     "foto-cruz-de-baixo-montada"
+    ],
+    "fonte": {
+     "arquivo": "fontes/cfopstd_f2l.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "F2L {id}",
+    "figura": "par-do-slot",
+    "objetivo": "f2l"
+   },
+   "OLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "foto-reconhecer-orientacao",
+     "foto-comparar-so-cor-de-cima",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo"
+    ],
+    "fonte": {
+     "arquivo": "fontes/cfopstd_oll.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "referencia",
+      "arquivo": "fontes/adelf_oll.json",
+      "formato": "json-lista"
+     }
+    },
+    "ordem": {
+     "ids": [
+      "27",
+      "26",
+      "25",
+      "24",
+      "22",
+      "21",
+      "23",
+      "1",
+      "2",
+      "4",
+      "3",
+      "19",
+      "18",
+      "17",
+      "20",
+      "57",
+      "28",
+      "55",
+      "52",
+      "51",
+      "56",
+      "45",
+      "33",
+      "40",
+      "39",
+      "14",
+      "13",
+      "16",
+      "15",
+      "46",
+      "34",
+      "38",
+      "36",
+      "44",
+      "43",
+      "31",
+      "32",
+      "35",
+      "37",
+      "5",
+      "6",
+      "48",
+      "47",
+      "50",
+      "49",
+      "53",
+      "54",
+      "11",
+      "12",
+      "7",
+      "8",
+      "10",
+      "9",
+      "29",
+      "42",
+      "41",
+      "30"
+     ],
+     "nota": "ordem em que a fonte original mostra os casos"
+    },
+    "titulo": "OLL {id}",
+    "figura": "orientacao",
+    "objetivo": "oll"
+   },
+   "PLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "simulador-revelar-cores-no-fim",
+     "foto-reconhecer-permutacao",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo",
+     "foto-topo-todo-na-cor-de-cima"
+    ],
+    "fonte": {
+     "arquivo": "fontes/cfopstd_pll.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "referencia",
+      "arquivo": "fontes/adelf_pll.json",
+      "formato": "json-lista"
+     },
+     "ajustes": {
+      "arquivo": "ajustes/cfopstd_pll.json",
+      "estilo": "linhas-proprias"
+     }
+    },
+    "ordem": {
+     "ids": [
+      "Ua",
+      "Ub",
+      "Z",
+      "H",
+      "Aa",
+      "Ab",
+      "E",
+      "Ra",
+      "Rb",
+      "Ja",
+      "Jb",
+      "T",
+      "F",
+      "V",
+      "Y",
+      "Na",
+      "Nb",
+      "Ga",
+      "Gb",
+      "Gc",
+      "Gd"
+     ],
+     "nota": "ordem em que a fonte original mostra os casos"
+    },
+    "titulo": "{id}",
+    "figura": "pll-do-arquivo",
+    "objetivo": "pll"
+   }
+  },
+  "intuitivas": [
+   {
+    "objetivo": "cross",
+    "nome": "Cruz"
+   }
+  ]
+ },
+ "jperm": {
+  "nome": "CFOP J Perm",
+  "abrev": "CFOP JP",
+  "ordem": 3,
+  "padrao": false,
+  "origem": {
+   "F2L": {
+    "texto": "J Perm (jperm.net)",
+    "url": "https://www.jperm.net/3x3/cfop/f2l",
+    "nota": "Folha Best Algorithms for ALL Advanced F2L Cases (8/8/2021); lida da cópia em github.com/lavantien/blind-trainer, capturada em 16/10/2026.",
+    "curto": "jperm.net"
+   },
+   "OLL": {
+    "texto": "J Perm (jperm.net)",
+    "url": "https://www.jperm.net/algs/oll",
+    "nota": "1º algoritmo de cada caso; lido da cópia em github.com/lavantien/blind-trainer, capturada em 16/10/2026.",
+    "curto": "jperm.net"
+   },
+   "PLL": {
+    "texto": "J Perm (jperm.net)",
+    "url": "https://www.jperm.net/algs/pll",
+    "nota": "1º algoritmo de cada caso, com giro de U ou rotação para casar com a figura; lido da cópia em github.com/lavantien/blind-trainer, capturada em 16/10/2026.",
+    "curto": "jperm.net"
+   }
+  },
+  "rules": [],
+  "etapas": {
+   "F2L": {
+    "rules": [
+     "vista-perspectiva",
+     "foto-reconhecer-par-do-slot",
+     "foto-pecas-do-caso-validas",
+     "simulador-caso-centros-e-pecas-definidos",
+     "foto-cruz-de-baixo-montada"
+    ],
+    "fonte": {
+     "arquivo": "jperm_dl/cfop_f2l.tsv",
+     "formato": "tsv",
+     "filtro": "f2l.fr.",
+     "agrupamento": {
+      "modo": "fonte"
+     },
+     "alinhar": "estado"
+    },
+    "titulo": "F2L {id}",
+    "figura": "par-do-slot",
+    "objetivo": "f2l"
+   },
+   "OLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "foto-reconhecer-orientacao",
+     "foto-comparar-so-cor-de-cima",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo"
+    ],
+    "fonte": {
+     "arquivo": "jperm_dl/cfop_oll.tsv",
+     "formato": "tsv",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "OLL {id}",
+    "figura": "orientacao",
+    "objetivo": "oll"
+   },
+   "PLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "simulador-revelar-cores-no-fim",
+     "foto-reconhecer-permutacao",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo",
+     "foto-topo-todo-na-cor-de-cima"
+    ],
+    "fonte": {
+     "arquivo": "jperm_dl/cfop_pll.tsv",
+     "formato": "tsv",
+     "agrupamento": {
+      "modo": "fonte",
+      "juntar-soltos-acima-de": 6
+     },
+     "ajustes": {
+      "arquivo": "ajustes/jperm_pll.json",
+      "estilo": "na-linha"
+     }
+    },
+    "titulo": "{id}",
+    "figura": "pll-do-arquivo",
+    "objetivo": "pll"
+   }
+  },
+  "intuitivas": [
+   {
+    "objetivo": "cross",
+    "nome": "Cruz"
+   }
+  ]
+ },
+ "camadas": {
+  "nome": "Camadas J Perm",
+  "abrev": "Cmd JP",
+  "ordem": 4,
+  "padrao": false,
+  "origem": {
+   "Branco L1": {
+    "texto": "J Perm, tutorial de iniciante (camadas)",
+    "url": "https://www.cube.academy/beginner-algs",
+    "nota": "Vídeo \"Learn How to Solve a Rubik's Cube in 10 Minutes\"; mesmos algoritmos do guia de iniciante do Ruwix e da lista Beginner Algs do Cube Academy.",
+    "curto": "tutorial de iniciante"
+   },
+   "Faixa L2": {
+    "texto": "J Perm, tutorial de iniciante (camadas)",
+    "url": "https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/",
+    "nota": "Vídeo \"Learn How to Solve a Rubik's Cube in 10 Minutes\"; mesmos algoritmos do guia de iniciante do Ruwix e da lista Beginner Algs do Cube Academy.",
+    "curto": "tutorial de iniciante"
+   },
+   "Cruz L3": {
+    "texto": "J Perm, tutorial de iniciante (camadas)",
+    "url": "https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/",
+    "nota": "Vídeo \"Learn How to Solve a Rubik's Cube in 10 Minutes\"; mesmos algoritmos do guia de iniciante do Ruwix e da lista Beginner Algs do Cube Academy.",
+    "curto": "tutorial de iniciante"
+   },
+   "Quinas L3": {
+    "texto": "J Perm, tutorial de iniciante (camadas)",
+    "url": "https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/",
+    "nota": "Vídeo \"Learn How to Solve a Rubik's Cube in 10 Minutes\"; mesmos algoritmos do guia de iniciante do Ruwix e da lista Beginner Algs do Cube Academy.",
+    "curto": "tutorial de iniciante"
+   }
+  },
+  "rules": [],
+  "etapas": {
+   "Branco L1": {
+    "rules": [
+     "vista-perspectiva",
+     "foto-reconhecer-par-do-slot",
+     "foto-pecas-do-caso-validas",
+     "simulador-caso-centros-e-pecas-definidos",
+     "foto-cruz-de-baixo-montada"
+    ],
+    "fonte": {
+     "arquivo": "fontes/camadas_l1.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "{id}",
+    "figura": "canto-da-base",
+    "objetivo": "l1"
+   },
+   "Faixa L2": {
+    "rules": [
+     "vista-perspectiva",
+     "foto-reconhecer-par-do-slot",
+     "foto-pecas-do-caso-validas",
+     "simulador-caso-centros-e-pecas-definidos",
+     "foto-primeira-camada-montada"
+    ],
+    "fonte": {
+     "arquivo": "fontes/camadas_l2.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "{id}",
+    "figura": "aresta-do-meio",
+    "objetivo": "l2"
+   },
+   "Cruz L3": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "simulador-revelar-cores-no-fim",
+     "foto-camadas-de-baixo-resolvidas"
+    ],
+    "fonte": {
+     "arquivo": "fontes/camadas_cruz.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "{id}",
+    "figura": "cruz-orientacao",
+    "figura-por-caso": {
+     "Vizinhas": "cruz-permutacao",
+     "Opostas": "cruz-permutacao"
+    },
+    "objetivo": "cruzl3"
+   },
+   "Quinas L3": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "simulador-revelar-cores-no-fim",
+     "foto-camadas-de-baixo-resolvidas"
+    ],
+    "fonte": {
+     "arquivo": "fontes/camadas_quinas.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "{id}",
+    "figura": "quinas-permutacao",
+    "figura-por-caso": {
+     "Orientar": "quinas-orientacao"
+    },
+    "objetivo": "quinasl3"
+   }
+  },
+  "intuitivas": [
+   {
+    "objetivo": "cross",
+    "nome": "Cruz"
+   }
+  ]
+ },
+ "marco": {
+  "nome": "Camadas Marco",
+  "abrev": "Cmd Marco",
+  "ordem": 8,
+  "padrao": false,
+  "parcial": true,
+  "origem": {
+   "Faixa L2": {
+    "texto": "Marco",
+    "url": null,
+    "nota": "Algoritmos do Marco (passados em 02/11/2026).",
+    "curto": ""
+   }
+  },
+  "rules": [],
+  "etapas": {
+   "Faixa L2": {
+    "rules": [
+     "vista-perspectiva",
+     "foto-reconhecer-par-do-slot",
+     "foto-pecas-do-caso-validas",
+     "simulador-caso-centros-e-pecas-definidos",
+     "foto-primeira-camada-montada"
+    ],
+    "fonte": {
+     "arquivo": "fontes/marco_l2.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "{id}",
+    "figura": "aresta-do-meio",
+    "objetivo": "l2"
+   }
+  },
+  "intuitivas": []
+ },
+ "implicacoes": {
+  "foto-camadas-de-baixo-resolvidas": [
+   "foto-primeira-camada-montada",
+   "foto-topo-so-pecas-do-topo"
+  ],
+  "foto-primeira-camada-montada": [
+   "foto-cruz-de-baixo-montada"
+  ]
+ },
+ "zz": {
+  "nome": "ZZ",
+  "ordem": 6,
+  "padrao": false,
+  "parcial": true,
+  "origem": {
+   "OCLL": {
+    "texto": "Ruwix – ZZ Method",
+    "url": "https://ruwix.com/the-rubiks-cube/different-rubiks-cube-solving-methods/zz-method/",
+    "nota": "Algoritmos: Ruwix. Grupos (3 / 12 / 28 algoritmos do Last Layer): ZZ Method, sites.google.com/view/zzmethod (a própria página lista 7 OCLL + 6 PLL = 13 no conjunto \"de 12\").",
+    "curto": "ruwix.com"
+   },
+   "PLL": {
+    "texto": "Ruwix – ZZ Method",
+    "url": "https://ruwix.com/the-rubiks-cube/different-rubiks-cube-solving-methods/zz-method/",
+    "nota": "Algoritmos: Ruwix. Grupos (3 / 12 / 28 algoritmos do Last Layer): ZZ Method, sites.google.com/view/zzmethod (a própria página lista 7 OCLL + 6 PLL = 13 no conjunto \"de 12\").",
+    "curto": "ruwix.com"
+   }
+  },
+  "rules": [],
+  "intuitivas": [
+   {
+    "objetivo": "eoline",
+    "nome": "EOLine"
+   },
+   {
+    "objetivo": "zzf2l",
+    "nome": "F2L (R U L)"
+   }
+  ],
+  "etapas": {
+   "OCLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "foto-reconhecer-orientacao",
+     "foto-comparar-so-cor-de-cima",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo"
+    ],
+    "fonte": {
+     "arquivo": "fontes/zz_ocll.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     }
+    },
+    "titulo": "OCLL {id}",
+    "figura": "orientacao",
+    "objetivo": "ocll",
+    "principais": [
+     "Sune"
+    ],
+    "nome_principais": "Iniciante (3 algoritmos do Last Layer)",
+    "grupos": [
+     {
+      "nome": "Intermediário (12 algoritmos do Last Layer)",
+      "ids": [
+       "Antisune",
+       "T",
+       "Bowtie",
+       "Headlights",
+       "Double headlights",
+       "Pi"
+      ]
+     }
+    ]
+   },
+   "PLL": {
+    "rules": [
+     "vista-planificada",
+     "girar-u-na-figura",
+     "abrir-pela-face-de-cima",
+     "simulador-revelar-cores-no-fim",
+     "foto-reconhecer-permutacao",
+     "foto-votar-cor-das-laterais",
+     "foto-camadas-de-baixo-resolvidas",
+     "foto-topo-so-pecas-do-topo",
+     "foto-topo-todo-na-cor-de-cima"
+    ],
+    "fonte": {
+     "arquivo": "fontes/zz_pll.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "referencia",
+      "arquivo": "fontes/adelf_pll.json",
+      "formato": "json-lista"
+     },
+     "ajustes": {
+      "arquivo": "ajustes/zz_pll.json",
+      "estilo": "linhas-proprias"
+     }
+    },
+    "ordem": {
+     "ids": [
+      "Aa",
+      "Ab",
+      "E",
+      "F",
+      "Ga",
+      "Gb",
+      "Gc",
+      "Gd",
+      "H",
+      "Ja",
+      "Jb",
+      "Na",
+      "Nb",
+      "Ra",
+      "Rb",
+      "T",
+      "Ua",
+      "Ub",
+      "V",
+      "Y",
+      "Z"
+     ],
+     "nota": "ordem em que a fonte original mostra os casos"
+    },
+    "titulo": "{id}",
+    "figura": "pll-do-arquivo",
+    "objetivo": "pll",
+    "principais": [
+     "T",
+     "Ua"
+    ],
+    "nome_principais": "Iniciante (3 algoritmos do Last Layer)",
+    "grupos": [
+     {
+      "nome": "Intermediário (12 algoritmos do Last Layer)",
+      "ids": [
+       "Y",
+       "Ub",
+       "Z",
+       "H"
+      ]
+     },
+     {
+      "nome": "Avançado (28 algoritmos do Last Layer)",
+      "ids": [
+       "Aa",
+       "Ab",
+       "E",
+       "F",
+       "Ga",
+       "Gb",
+       "Gc",
+       "Gd",
+       "Ja",
+       "Jb",
+       "Na",
+       "Nb",
+       "Ra",
+       "Rb",
+       "V"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "sledge": {
+  "nome": "F2L Sledge",
+  "ordem": 7,
+  "padrao": false,
+  "parcial": true,
+  "origem": {
+   "F2L": {
+    "texto": "7 F2L cases using only a sledgehammer (YouTube)",
+    "url": "https://youtu.be/RG1TZzmrBCs",
+    "nota": "Transcrição do vídeo (refs/sledge/transcricao.txt). Os 7 casos do vídeo: 5 viram casos F2L distintos; o caso 4 tem o mesmo estado do caso 2 (só muda a posição da aresta, AUF) e o caso 7 usa o slot de trás (depende do slot da frente estar vazio), então não entram.",
+    "curto": "YouTube – 7 F2L com sledgehammer"
+   }
+  },
+  "rules": [],
+  "etapas": {
+   "F2L": {
+    "rules": [
+     "vista-perspectiva",
+     "foto-reconhecer-par-do-slot",
+     "foto-pecas-do-caso-validas",
+     "simulador-caso-centros-e-pecas-definidos",
+     "foto-cruz-de-baixo-montada"
+    ],
+    "fonte": {
+     "arquivo": "fontes/sledge_f2l.txt",
+     "formato": "linhas",
+     "agrupamento": {
+      "modo": "fonte"
+     },
+     "so-os-casos-da-fonte": true
+    },
+    "titulo": "F2L {id}",
+    "figura": "par-do-slot",
+    "objetivo": "f2l"
+   }
+  }
+ }
+}

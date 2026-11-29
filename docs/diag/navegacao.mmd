@@ -1,0 +1,43 @@
+flowchart TB
+  ini(["INÍCIO<br/>abrir o app"])
+  boot["Carregamento<br/>núcleo Rust/WASM + casca JS<br/>restaura preferências salvas:<br/>metodologia · aba · velocidade<br/>só principais · não executar giros"]
+  lista["LISTA DE ALGORITMOS<br/>(F2L / OLL / PLL e demais etapas)<br/>──────────<br/>barra: etapas · câmera (todas as etapas) · engrenagem<br/>títulos de grupo: ▾ abre/fecha (só o 1º aberto)<br/>★ só este grupo vale nas soluções (1º grupo)<br/>cartões com figura + botões<br/>girar figura · variação de cor<br/>(nunca vazia: etapa selecionada = algoritmos;<br/>nenhuma etapa = simulador livre)"]
+  conf["CONFIGURAÇÕES<br/>──────────<br/>✕ cancelar · ✓ OK<br/>box Algoritmos (2 opções)<br/>box Metodologias (escolha 1)"]
+  foto["FOTO ✓ voltar<br/>──────────<br/>câmera ao vivo ou<br/>escolher foto da galeria"]
+  leit["LEITURA DA FOTO ✓ voltar<br/>──────────<br/>marcadores de cor sobre a foto<br/>cores viáveis na ordem do processo + ×<br/>(% abre os critérios)<br/>algoritmos reconhecidos<br/>cadeia de algoritmos"]
+  caso["SIMULADOR DE CASO ✓ voltar<br/>──────────<br/>cubo 3D · slider · play/rewind/replay<br/>uma linha por vez · velocidade<br/>câmera (só desabilitada com o cubo<br/>em movimento) · engrenagem · cores<br/>lista do algoritmo"]
+  livre["SIMULADOR LIVRE ✓ voltar<br/>──────────<br/>cubo 3D · círculos de cor<br/>cores viáveis na ordem do processo + ×<br/>(% abre os critérios)<br/>Solve · Algs · Scramble<br/>câmera (só desabilitada com o cubo<br/>em movimento)<br/>lista da solução · slider"]
+  orig["TELA DE ORIGEM<br/>a mesma de onde a engrenagem foi tocada,<br/>no mesmo estado"]
+  ini --> boot --> lista
+  lista -- "botões de etapa<br/>(selecionam a etapa)" --> lista
+  lista -- "▾ abrir/fechar grupo<br/>★ só este grupo (etapa)" --> lista
+  lista -- "toque na face de cima<br/>do cartão" --> caso
+  lista -- "toque de novo na<br/>etapa selecionada" --> livre
+  lista -- "botão câmera" --> foto
+  foto -- "tirar / escolher foto" --> leit
+  foto -- "voltar<br/>(à Lista)" --> lista
+  foto -- "voltar sem etapa<br/>selecionada" --> livre
+  foto -- "botões de etapa<br/>(só indicam a etapa da leitura<br/>ou nenhuma)" --> foto
+  leit -- "voltar" --> lista
+  leit -- "abrir algoritmo<br/>reconhecido" --> caso
+  leit -- "simulador com as<br/>cores lidas / cadeia" --> livre
+  caso -- "voltar<br/>(se veio da Lista)" --> lista
+  caso -- "voltar<br/>(se veio da Leitura)" --> leit
+  caso -- "toque num sticker<br/>do cubo" --> livre
+  livre -- "voltar<br/>(se veio da Lista: reativa a etapa<br/>que foi desselecionada)" --> lista
+  livre -- "voltar<br/>(se veio da Leitura:<br/>cores lidas ou sequência<br/>de algoritmos)" --> leit
+  livre -- "Solve · Scramble · Algs<br/>toque no sticker" --> livre
+  lista -- "engrenagem" --> conf
+  foto -- "engrenagem" --> conf
+  leit -- "engrenagem" --> conf
+  caso -- "engrenagem" --> conf
+  livre -- "engrenagem" --> conf
+  conf -- "✓ OK · ✕ cancelar" --> orig
+  conf -- "✓ OK trocando metodologia ou<br/>'só principais' (a partir da Lista<br/>ou de um simulador de caso):<br/>Lista refeita" --> lista
+  conf -- "✓ OK trocando metodologia<br/>volta à mesma Foto, Leitura ou<br/>Simulador livre; só os botões de etapa<br/>mudam (1ª etapa do novo método)" --> orig
+  leit -- "botão câmera" --> foto
+  caso -- "botão câmera<br/>(cubo parado)" --> foto
+  livre -- "botão câmera<br/>(cubo parado)" --> foto
+  foto -- "voltar<br/>(se veio de um simulador:<br/>volta a ele como estava)" --> caso
+  foto -- "voltar<br/>(se veio do simulador livre)" --> livre
+  leit -- "botões de etapa: outra etapa<br/>ou nenhuma etapa<br/>(aparece o botão simulador)" --> leit

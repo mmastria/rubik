@@ -1,0 +1,12 @@
+v0/
+_antigo*/
+.mypy_cache/
+.DS_Store
+target/
+dist/
+__pycache__/
+tests/_*.js
+_para_apagar/
+refs/
+.venv/
+tests/fixtures/*.rgba
