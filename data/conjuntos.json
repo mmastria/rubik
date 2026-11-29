@@ -34,6 +34,11 @@
  },
  "notacao": {
   "nota": "Como os movimentos aparecem nos dados. X' inverte e X2 dobra cada movimento da substituição, na mesma ordem.",
+  "centrais": {
+   "M": ["Rw' R", "Lw L'"],
+   "E": ["Dw D'", "Uw' U"],
+   "S": ["Fw F'", "Bw' B"]
+  },
   "substituir": {
    "M": "Rw' R",
    "E": "Dw D'",
@@ -560,6 +565,7 @@
    "principais_titulo": "Algoritmos",
    "config_sem_salvar": "Este navegador não deixa o app guardar as configurações: elas valem só até fechar o app.",
    "sem_giros_opcao": "Não executar giros (x, y, z)",
+   "dois_movimentos_opcao": "Giros centrais em dois movimentos",
    "mascara_208_opcao": "Mascaramento 208",
    "principais_opcao": "Mostrar só os algoritmos principais",
    "botao_ver_no_simulador": "Ver no simulador",
@@ -629,7 +635,7 @@
   "pdf": {
    "notacoes": "Notações",
    "duas_camadas": "2 camadas",
-   "cubo_inteiro": "cubo inteiro"
+   "cubo_inteiro": "cubo inteiro", "fatia_central": "fatia central"
   }
  },
  "adelf": {

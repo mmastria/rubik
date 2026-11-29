@@ -133,7 +133,7 @@ def notation_page(pdf, method):
     for ax, (title, face, d, dbl, layers, label) in zip(axes.ravel(), BA.LEG2):
         L.legend_cell(ax, face, d, dbl, layers)
         ax.set_title(title, fontsize=22, fontweight='bold')
-        label = TXT.get("duas_camadas", label) if layers == 2 else (TXT.get("cubo_inteiro", label) if layers == 'all' else label)
+        label = TXT.get("duas_camadas", label) if layers == 2 else (TXT.get("cubo_inteiro", label) if layers == 'all' else TXT.get("fatia_central", label) if layers == 'mid' else label)
         if label:
             ax.text(0.5, 0.0, label, transform=ax.transAxes, ha='center', va='top', fontsize=14)
     fig.subplots_adjust(left=0.02, right=0.98, top=0.90, bottom=0.02, hspace=0.5, wspace=0.08)

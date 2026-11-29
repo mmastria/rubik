@@ -227,6 +227,7 @@ function renderSettings(s) {
   $('secMain').textContent = s.main.title; $('setMainLbl').textContent = s.main.label;
   $('setMain').checked = !!s.main.on;
   $('setNoRotLbl').textContent = s.norot.label; $('setNoRot').checked = !!s.norot.on;
+  $('setTwoLbl').textContent = s.two.label; $('setTwo').checked = !!s.two.on;
   $('setOldLbl').textContent = s.old.label; $('setOld').checked = !!s.old.on;
   $('setStorage').textContent = s.storage || ''; $('setStorage').hidden = !s.storage;
   const host = $('algBoxes'); host.replaceChildren();
@@ -248,6 +249,7 @@ $('setCancel').addEventListener('click', () => send({ t: 'SettingsCancel' }));
 $('setOk').addEventListener('click', () => send({ t: 'SettingsOk' }));
 $('setMain').addEventListener('change', (e) => send({ t: 'SettingsMain', on: e.target.checked }));
 $('setNoRot').addEventListener('change', (e) => send({ t: 'SettingsNoRot', on: e.target.checked }));
+$('setTwo').addEventListener('change', (e) => send({ t: 'SettingsTwoMoves', on: e.target.checked }));
 $('setOld').addEventListener('change', (e) => send({ t: 'SettingsOld', on: e.target.checked }));
 
 /* ---------- 3D (drawing and animation only) ---------- */
@@ -729,7 +731,7 @@ function runEffects(list) {
 }
 
 /* ---------- preferences: kept in the browser (localStorage) ---------- */
-const PREF_KEYS = ['cubo-conjunto', 'cubo-tab', 'cubo-speed', 'cubo-principais', 'cubo-semgiros', 'cubo-m208'];
+const PREF_KEYS = ['cubo-conjunto', 'cubo-tab', 'cubo-speed', 'cubo-principais', 'cubo-semgiros', 'cubo-m208', 'cubo-2mov'];
 const prefs = {};                        // the values as last saved
 let localOk = false;
 function localGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -762,6 +764,7 @@ window.addEventListener('orientationchange', lockUpright);
   PREF_KEYS.forEach(k => { const v = localGet(k); if (v !== null) prefs[k] = v; });
   send(restoreMsg(k => prefs[k] ?? null));
   if (prefs['cubo-semgiros'] === '1') send({ t: 'RestoreNoRot', on: true });
+  if (prefs['cubo-2mov'] === '1') send({ t: 'RestoreTwoMoves', on: true });
   if (prefs['cubo-m208'] === '1') send({ t: 'RestoreOld', on: true });
   send({ t: 'StorageKind', kind: localOk ? 'local' : 'nenhum' });
   lockUpright();

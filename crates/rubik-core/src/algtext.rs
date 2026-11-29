@@ -2,8 +2,22 @@
 //! popular names of known sequences ('algs-gatilhos-nomeados'). The sequence of moves played by the simulator comes
 //! from the same layout, each move pointing at the cell to highlight.
 
-use crate::data::{Group, Trigger};
+use crate::data::{Group, Slice, Trigger};
+use crate::cube::inv_tok;
 use serde::Serialize;
+
+/// a pattern move as written with a modifier: X, X', X2, X2'
+fn with_suffix(t: &str, k: &str) -> String {
+    match k { "" => t.to_string(), "'" => inv_tok(t), _ => format!("{}{k}", t.trim_end_matches('\'')) }
+}
+
+/// the central slice two neighbouring moves turn together, if they do (either order: they commute)
+fn slice_of(x: &str, y: &str, slices: &[Slice]) -> Option<String> {
+    slices.iter().find_map(|s| ["", "'", "2", "2'"].into_iter().find_map(|k| {
+        let (a, b) = (with_suffix(&s.a, k), with_suffix(&s.b, k));
+        ((x == a && y == b) || (x == b && y == a)).then(|| format!("{}{k}", s.name))
+    }))
+}
 
 /// a group with its optional popular name
 #[derive(Clone, Debug, PartialEq)]
@@ -29,6 +43,29 @@ fn legend_brackets(mut v: Vec<Named>) -> Vec<Named> {
         n.g.0 = if n.g.2 > 1 { if !n.name.is_empty() && n.inner.is_none() { "(" } else { "[" } } else if !n.name.is_empty() { "(" } else { "-" }.into();
     }
     v
+}
+
+/// the two moves that turn a central slice are written as the slice (M, E, S). Applied to the lines as shown (after the
+/// popular names), so it only joins moves of one line: those of different lines are different parts of the algorithm
+/// and stay as they are. The rows of 5 of a long line are only drawn apart, not different lines.
+pub fn central_slices(lines: &mut [Named], slices: &[Slice]) {
+    for n in lines {
+        let old = std::mem::take(&mut n.g.1);
+        let mut inner = n.inner;
+        let mut i = 0;
+        while i < old.len() {
+            // never across the edge of a named sequence inside the line
+            let edge = n.inner.map(|(s, l)| i + 1 == s || i + 1 == s + l).unwrap_or(false);
+            match old.get(i + 1).filter(|_| !edge).and_then(|next| slice_of(&old[i], next, slices)) {
+                Some(m) => {
+                    if let (Some((s, _)), Some(x)) = (n.inner, inner.as_mut()) { if i < s { x.0 -= 1; } }
+                    n.g.1.push(m); i += 2;
+                }
+                None => { n.g.1.push(old[i].clone()); i += 1; }
+            }
+        }
+        n.inner = inner;
+    }
 }
 
 fn find_names(groups: &[Group], triggers: &[Trigger]) -> Vec<Named> {
@@ -203,6 +240,40 @@ mod tests {
         ];
         v.sort_by(|a, b| b.seq.len().cmp(&a.seq.len()));
         v
+    }
+    fn slices() -> Vec<Slice> {
+        [("M", "Rw' R"), ("M", "Lw L'"), ("E", "Dw D'"), ("E", "Uw' U"), ("S", "Fw F'"), ("S", "Bw' B")].iter()
+            .map(|(n, p)| { let (a, b) = p.split_once(' ').unwrap(); Slice { name: n.to_string(), a: a.into(), b: b.into() } }).collect()
+    }
+    fn shown(gs: &[Group], t: &[Trigger]) -> Vec<Named> { let mut v = name_triggers(gs, t, true); central_slices(&mut v, &slices()); v }
+    fn cs(t: &str) -> String { shown(&[g("l", t, 1)], &[])[0].g.1.join(" ") }
+    #[test]
+    fn two_moves_become_the_central_slice() {
+        assert_eq!(cs("Rw' R"), "M");
+        assert_eq!(cs("R Rw'"), "M");                       // the two turn about the same axis: either order
+        assert_eq!(cs("Rw R'"), "M'");
+        assert_eq!(cs("Rw2 R2"), "M2");
+        assert_eq!(cs("Rw2' R2'"), "M2'");
+        assert_eq!(cs("Lw L'"), "M");
+        assert_eq!(cs("Dw D' Dw' D"), "E E'");
+        assert_eq!(cs("Uw' U"), "E");
+        assert_eq!(cs("F' Fw"), "S");
+        assert_eq!(cs("Bw' B"), "S");
+        assert_eq!(cs("U Rw' R U'"), "U M U'");
+        // not a slice: same sense, different amounts, opposite faces
+        assert_eq!(cs("Rw R"), "Rw R");
+        assert_eq!(cs("R2 Rw'"), "R2 Rw'");
+        assert_eq!(cs("R L'"), "R L'");
+    }
+    #[test]
+    fn slices_never_join_two_lines() {
+        let r = shown(&[g("(", "Rw U Rw'", 1), g("(", "R U R'", 1)], &[]);
+        assert_eq!(r.iter().map(|n| n.g.1.join(" ")).collect::<Vec<_>>(), ["Rw U Rw'", "R U R'"]);
+        // one line of loose moves is split in rows of 5 only on screen: the pair is still found across that break
+        assert_eq!(cs("U U U U Rw' R U"), "U U U U M U");
+        // a named sequence takes its moves first: what is left outside it is another line
+        let r = shown(&[g("l", "F R U R' U'", 1), g("l", "F' Fw", 1)], &trig());
+        assert_eq!(r.iter().map(|n| n.g.1.join(" ")).collect::<Vec<_>>(), ["F R U R' U' F'", "Fw"]);
     }
     #[test]
     fn sune_split_over_brackets() {

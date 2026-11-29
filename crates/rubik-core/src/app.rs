@@ -1,7 +1,7 @@
 //! Application layer: the whole state of the app, the messages that change it (update) and the view model.
 //! The shell never decides anything: it sends Msg, draws the view model and runs the effects.
 
-use crate::algtext::{layout, name_triggers, AlgLayout, SeqItem};
+use crate::algtext::{central_slices, layout, name_triggers, AlgLayout, SeqItem};
 use crate::cube::{apply_seq, apply_tok, inv_tok, parse_tok, scheme6, solved_state, start_state, State};
 use crate::data::{Data, Diagram, Rules};
 use crate::view::{diagram_vm, scene_stickers, Colours};
@@ -32,6 +32,8 @@ pub enum Msg {
     /// the "do not execute cube turns" box, before OK
     SettingsNoRot { on: bool },
     SettingsOld { on: bool },
+    SettingsTwoMoves { on: bool },
+    RestoreTwoMoves { on: bool },
     RestoreOld { on: bool },
     /// the saved value of that box, when the app starts
     RestoreNoRot { on: bool },
@@ -150,6 +152,9 @@ pub struct App {
     settings_main: bool,
     settings_rot: bool,
     settings_old: bool,
+    settings_two: bool,
+    /// show the central slices as the two moves of the data (setting, off by default)
+    two_moves: bool,
     old_mask: bool,
     no_rot: bool,
     storage: String,
@@ -243,7 +248,7 @@ impl App {
             free_state: solved_state(&scheme), speed: 1.0, line_mode: true, toast: None, next_id: 1,
             lists_rev: 1, sent_lists_rev: 0, scene_rev: 1, palette_rev: 1, card_patches: vec![], effects: vec![], texts_sent: false, data,
             free_circles: false, free_pick: vec![], odds_open: None, parked: None, algs_on: true, scramble: None, solve_timer: None,
-            image: None, cam: None, reading: None, photo_cfg: None, ret: None, free_prev_tab: None, sim_photo: None, cand_cache: std::cell::RefCell::new(None), settings_main: false, main_only: false, stage_main: HashMap::new(), groups_open: HashMap::new(), groups_all: HashMap::new(), settings_rot: false, no_rot: false, settings_old: false, old_mask: false, storage: String::new(),
+            image: None, cam: None, reading: None, photo_cfg: None, ret: None, free_prev_tab: None, sim_photo: None, cand_cache: std::cell::RefCell::new(None), settings_main: false, main_only: false, stage_main: HashMap::new(), groups_open: HashMap::new(), groups_all: HashMap::new(), settings_rot: false, no_rot: false, settings_old: false, old_mask: false, settings_two: false, two_moves: false, storage: String::new(),
         })
     }
 
@@ -277,6 +282,7 @@ impl App {
                 self.settings_main = self.main_only;
                 self.settings_rot = self.no_rot;
                 self.settings_old = self.old_mask;
+                self.settings_two = self.two_moves;
             }
             Msg::SettingsPick { i } => { if self.settings.is_some() && i < self.data.methods.len() { self.settings = Some(i); } }
             Msg::StorageKind { kind } => { self.storage = kind; }   // only "nenhum" is told (the browser keeps nothing)
@@ -293,6 +299,8 @@ impl App {
             Msg::SettingsOld { on } => { if self.settings.is_some() { self.settings_old = on; } }
             Msg::RestoreOld { on } => { self.old_mask = on; self.settings_old = on; }
             Msg::RestoreNoRot { on } => { self.no_rot = on; self.settings_rot = on; }
+            Msg::SettingsTwoMoves { on } => { if self.settings.is_some() { self.settings_two = on; } }
+            Msg::RestoreTwoMoves { on } => { self.two_moves = on; self.settings_two = on; self.lists_rev += 1; }
             Msg::SettingsCancel => self.settings = None,
             Msg::SettingsOk => {
                 if let Some(i) = self.settings.take() {
@@ -310,6 +318,11 @@ impl App {
                     if self.settings_rot != self.no_rot {
                         self.no_rot = self.settings_rot;
                         self.eff(json!({ "e": "Save", "store": "local", "key": "cubo-semgiros", "value": if self.no_rot { "1" } else { "0" } }));
+                    }
+                    if self.settings_two != self.two_moves {
+                        self.two_moves = self.settings_two;
+                        self.lists_rev += 1;
+                        self.eff(json!({ "e": "Save", "store": "local", "key": "cubo-2mov", "value": if self.two_moves { "1" } else { "0" } }));
                     }
                     // only a change of the lists changes what is below; otherwise the screen comes back exactly as it was
                     if main_changed || i != self.method {
@@ -797,7 +810,7 @@ impl App {
                 let c = &d[idx];
                 let cur = self.cards.get(&(key.to_string(), idx)).and_then(|x| x.alt);
                 let g = self.alg_of(cur, key, idx).unwrap_or_else(|| c.g.clone());
-                let (lay, _) = layout(&name_triggers(&g, &self.data.triggers, named_on), 0);
+                let (lay, _) = layout(&self.written(&g, named_on), 0);
                 let mut card = self.card_vm(key, idx);
                 card["title"] = json!(c.t);
                 card["btns"] = json!(self.case_buttons(cur, key, idx, &c.t));
@@ -814,6 +827,12 @@ impl App {
         json!({ "rev": self.lists_rev, "panes": panes })
     }
 
+    /// an algorithm as the screen writes it: the popular names, then the central slices (unless the two moves were asked for)
+    fn written(&self, g: &[crate::data::Group], named_on: bool) -> Vec<crate::algtext::Named> {
+        let mut lines = name_triggers(g, &self.data.triggers, named_on);
+        if !self.two_moves { central_slices(&mut lines, &self.data.slices); }
+        lines
+    }
     fn open_case(&mut self, stage: &str, i: usize) {
         let m = self.cards.get(&(stage.to_string(), i)).and_then(|c| c.alt);
         let alg = self.alg_of(m, stage, i);
@@ -848,7 +867,7 @@ impl App {
         let mut vk = self.view_vk(view);
         let photo = self.sim_photo.clone().or_else(|| if view == View::Photo { self.photo_cfg.as_ref().map(|p| (p.rd.clone(), p.pv)) } else { None });
         let named_on = self.rules.has(None, "algs-gatilhos-nomeados");
-        let (lay, seq) = layout(&name_triggers(&c.g, &self.data.triggers, named_on), 0);
+        let (lay, seq) = layout(&self.written(&c.g, named_on), 0);
         let full: Vec<String> = seq.iter().map(|q| q.tok.clone()).collect();   // the whole algorithm, to find where it starts
         let mut seq = seq;
         let mut segs = vec![Seg { title: String::new(), gold: false, layout: lay }];
@@ -1226,7 +1245,7 @@ impl App {
         let (mut out, mut seq, mut cell, mut lines) = (vec![], vec![], 0usize, 0usize);
         let mut ranges: Vec<(usize, usize)> = vec![];
         for (title, gold, groups) in segs {
-            let (lay, sq) = layout(&name_triggers(&groups, &self.data.triggers, named_on), cell);
+            let (lay, sq) = layout(&self.written(&groups, named_on), cell);
             let mut mx = 0;
             for mut q in sq { q.line += lines; mx = mx.max(q.line + 1); seq.push(q); }
             lines = mx.max(lines);
@@ -1606,6 +1625,7 @@ impl App {
         json!({ "boxes": boxes, "partialTitle": self.tx("parciais"), "main": { "on": self.settings_main, "title": self.tx("principais_titulo"), "label": self.tx("principais_opcao") },
             "norot": { "on": self.settings_rot, "label": self.tx("sem_giros_opcao") },
             "old": { "on": self.settings_old, "label": self.tx("mascara_208_opcao") },
+            "two": { "on": self.settings_two, "label": self.tx("dois_movimentos_opcao") },
             "storage": if self.storage == "nenhum" { self.tx("config_sem_salvar") } else { String::new() } })
     }
 

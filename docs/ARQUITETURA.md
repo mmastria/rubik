@@ -188,6 +188,11 @@ lista do app (ordem e faixas pelas regras da etapa, figura com as cores finais, 
 repetições), e só desenha (matplotlib). Para o PDF todos os grupos são abertos (o PDF tem todos os casos). Os seis PDFs saem em `dist/metodos/`. A
 página de notações (legenda dos movimentos) continua desenhada pelo Python.
 
+**Giros centrais (M, E, S).** Os dados trazem os dois movimentos (`Rw' R`); `algtext::central_slices` os escreve como a
+fatia central em cada linha mostrada (tela, simulador e PDFs), nunca juntando linhas diferentes. Os pares estão em
+`conjuntos.json` → `notacao.centrais`. A opção "Giros centrais em dois movimentos" (desligada por padrão) mostra os dados
+como estão.
+
 ## Build
 
 ```

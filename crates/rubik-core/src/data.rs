@@ -92,6 +92,10 @@ impl Method {
 #[derive(Clone, Debug)]
 pub struct Trigger { pub name: String, pub seq: Vec<String> }
 
+/// two moves (a wide turn and the face it carries, about one axis) that together turn only a central slice
+#[derive(Clone, Debug, PartialEq)]
+pub struct Slice { pub name: String, pub a: String, pub b: String }
+
 #[derive(Clone, Debug)]
 pub struct Data {
     pub root_rules: Vec<String>,
@@ -102,6 +106,7 @@ pub struct Data {
     pub colours: HashMap<String, String>,
     pub texts: HashMap<String, String>,
     pub triggers: Vec<Trigger>,
+    pub slices: Vec<Slice>,
     pub methods: Vec<Method>,
 }
 
@@ -189,7 +194,10 @@ impl Data {
             .collect();
         for m in mirrors { if !triggers.iter().any(|t| t.seq == m.seq) { triggers.push(m); } }
         triggers.sort_by(|a, b| b.seq.len().cmp(&a.seq.len()));           // stable: the longest first, then data order
-        Ok(Data { root_rules: strs(root.get("rules")), implications, scheme, colours, texts, triggers, methods })
+        let slices = root.get("centrais").and_then(|x| x.as_object()).map(|m| m.iter().flat_map(|(name, pairs)| {
+            strs(Some(pairs)).into_iter().filter_map(move |p| p.split_once(' ').map(|(a, b)| Slice { name: name.clone(), a: a.to_string(), b: b.to_string() }))
+        }).collect()).unwrap_or_default();
+        Ok(Data { root_rules: strs(root.get("rules")), implications, scheme, colours, texts, triggers, slices, methods })
     }
 
     /// texts of the interface (data "textos.app"); {name} placeholders filled from `vars`

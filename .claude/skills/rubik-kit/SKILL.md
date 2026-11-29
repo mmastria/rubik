@@ -193,6 +193,7 @@ Catálogo em `regras.json` (24 nomes, nome → descrição); `gen_data.py` recus
 ## Notação
 - Notação oficial WCA. Duas camadas: Rw, Uw, Lw, Fw, Dw, Bw (nunca r/u/l/f/d/b na saída; o analisador do app aceita as duas formas e também M, E, S).
 - Fatias escritas na forma oficial (`notacao.substituir`): M = Rw' R, M' = Rw R', M2 = Rw2 R2; E = Dw D'; S = Fw F'. Nenhum M, E ou S nos dados.
+- Na tela e nos PDFs (v1), os dois movimentos que giram só a fatia central aparecem como M, E, S (`notacao.centrais`; M segue L, E segue D, S segue F), só dentro de uma mesma linha mostrada. A opção "Giros centrais em dois movimentos" volta à escrita dos dados. A WCA (Art. 12) não define M, E, S: convenção de https://ruwix.com/the-rubiks-cube/notation/advanced/ e https://meep.cubing.net/wcanotation.html. A legenda dos PDFs tem as figuras de M, E e S.
 - Rotações x, y, z só nas colunas PRÉ e PÓS (app e PDF). Sem rotação, a coluna fica vazia. A coluna PRÉ se alarga quando tem mais de uma rotação (ex.: `y' x`), mantendo os movimentos alinhados. O app aceita algoritmo que termina com o cubo rodado (`startState` desconta a rotação final pelos centros U e F do esquema).
 - `2` em R2 é repetição; não tem figura própria.
 

@@ -732,3 +732,33 @@ fn tap_a_move_of_the_legend() {
     assert_eq!(e["tok"], toks[near + 1].as_str());
     assert!(e["ms"].as_f64().unwrap() >= 900.0);
 }
+
+/// the lists show the central slices (M, E, S); the setting brings the two moves back
+#[test]
+fn central_slices_setting() {
+    fn moves(r: &Value) -> Vec<String> {
+        let mut out = vec![];
+        for p in r["vm"]["lists"]["panes"].as_array().unwrap() {
+            for it in p["items"].as_array().unwrap() {
+                for row in it["alg"]["rows"].as_array().into_iter().flatten() {
+                    out.extend(row["moves"].as_array().unwrap().iter().map(|c| c["tok"].as_str().unwrap().to_string()));
+                }
+            }
+        }
+        out
+    }
+    let slice = |v: &[String]| v.iter().filter(|t| t.starts_with(['M', 'E', 'S'])).count();
+    let mut a = app();
+    let r = go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("PLL".into()), speed: None, main: None });
+    let short = moves(&r);
+    assert!(slice(&short) > 0);
+    a.update(Msg::SettingsOpen);
+    assert_eq!(a.response_value()["vm"]["settings"]["two"]["on"], false);
+    a.update(Msg::SettingsTwoMoves { on: true });
+    a.update(Msg::SettingsOk);
+    let r = a.response_value();
+    assert!(r.to_string().contains("cubo-2mov"));
+    let long = moves(&r);
+    assert_eq!(slice(&long), 0);
+    assert!(long.len() > short.len());
+}

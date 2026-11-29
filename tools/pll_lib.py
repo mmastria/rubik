@@ -90,13 +90,14 @@ def legend_cell(ax, face, d, double, layers):
             ax.add_patch(Rect((i+0.05, j+0.05), 0.9, 0.9, facecolor=col, edgecolor='#000', linewidth=2, alpha=alpha))
     t, bt, l, r = [P.COL[FC[k]] for k in NB[face]]
     off, w = 0.18, 0.28
-    def bars(depth):
-        for k in range(depth):
+    def bars(depth, first=0):
+        for k in range(first, depth):
             o = off + k*(w+0.06)
             for (xy, wd, ht, c) in [((0, -o-w), 3, w, t), ((0, 3+o), 3, w, bt),
                                     ((-o-w, 0), w, 3, l), ((3+o, 0), w, 3, r)]:
                 ax.add_patch(Rect(xy, wd, ht, facecolor=c, edgecolor='#000', linewidth=1.2))
-    bars(2 if layers == 2 else 1)
+    if layers == 'mid': bars(2, first=1)            # a central slice: only the bar of the inner layer
+    else: bars(2 if layers == 2 else 1)
     cx = cy = 1.5; R = 1.0
     ac = P.COL['B'] if face in ('U', 'D', 'B') else P.COL['Y']
     a0, a1 = -50.0, 250.0           # open circle, gap near top-left; angle grows clockwise (y down)

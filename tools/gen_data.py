@@ -260,6 +260,7 @@ assert sum(1 for m in SETS.values() if m["padrao"]) == 1
 out = {"rules": chk(CFG.get("rules", []), "raiz")}
 for k in ("esquema", "cores", "textos", "implicacoes", "gatilhos"):
     if k in CFG: out[k] = CFG[k]
+out["centrais"] = CFG["notacao"]["centrais"]
 for sid in sorted(SETS, key=lambda k: SETS[k]["ordem"]):
     m = SETS[sid]; algs = {}
     for st in m["etapas"]:

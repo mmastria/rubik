@@ -57,7 +57,9 @@ def case_pages(pdf, items, draw_fn, tracked_fn, label_fn):
         pdf.savefig(fig); plt.close(fig)
 
 LEG2 = L.LEG + [("Lw", "L", 1, False, 2, "2 camadas"), ("Fw", "F", 1, False, 2, "2 camadas"),
-                ("Dw", "D", 1, False, 2, "2 camadas")]
+                ("Dw", "D", 1, False, 2, "2 camadas"),
+                # central slices: M turns like L, E like D, S like F
+                ("M", "L", 1, False, 'mid', "fatia central"), ("E", "D", 1, False, 'mid', "fatia central"), ("S", "F", 1, False, 'mid', "fatia central")]
 
 def legend_page(pdf):
     fig, axes = plt.subplots(5, 4, figsize=(8.27, 11.69))
