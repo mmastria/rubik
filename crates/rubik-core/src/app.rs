@@ -726,9 +726,15 @@ impl App {
     /// the colour variation a view gives to the simulator (the photographed cube's when it is the photo view)
     fn view_vk(&self, v: View) -> usize { match v { View::Plain(k) => k, View::Photo => self.photo_cfg.as_ref().map(|p| p.pv).unwrap_or(0) } }
 
+    /// a card's picture with the stickers the cube must match marked (drawn only on the card of the main group)
+    fn marked(&self, stage: &str, c: &crate::data::Case, mut fig: Value, turns: usize) -> Value {
+        if let Some(m) = c.obs.as_ref().filter(|_| self.rules.has(Some(stage), "lista-marcar-o-que-observar")) { crate::view::mark_cells(&mut fig, m, turns); }
+        fig
+    }
+
     fn card_vm(&self, stage: &str, i: usize) -> Value {
         let st = self.stage(stage).unwrap();
-        let c = &st.cases[i];
+        let c = st.card(i).unwrap();
         let cs = self.cards.get(&(stage.to_string(), i)).copied().unwrap_or_default();
         let views = self.card_views(stage);
         let v = views[cs.si.min(views.len() - 1)];
@@ -741,11 +747,11 @@ impl App {
                 let Diagram::Flat(f) = &c.d else { unreachable!() };
                 let m = |v: &String| { let ch = v.chars().next().unwrap_or('g'); match sides.iter().position(|x| *x == ch) { Some(q) => map4[q].to_string(), None => v.clone() } };
                 let mf = crate::data::Flat { up: f.up.iter().map(|r| r.iter().map(m).collect()).collect(), back: f.back.iter().map(m).collect(), front: f.front.iter().map(m).collect(), left: f.left.iter().map(m).collect(), right: f.right.iter().map(m).collect() };
-                return json!({ "i": i, "fig": diagram_vm(&self.colours, &Diagram::Flat(mf), 0, Some(&bars), 0, (turns + t) % 4) });
+                return json!({ "i": i, "fig": self.marked(stage, c, diagram_vm(&self.colours, &Diagram::Flat(mf), 0, Some(&bars), 0, (turns + t) % 4), (turns + t) % 4) });
             }
         }
         let k = self.view_vk(v);
-        json!({ "i": i, "fig": diagram_vm(&self.colours, &c.d, k, None, k, turns) })
+        json!({ "i": i, "fig": self.marked(stage, c, diagram_vm(&self.colours, &c.d, k, None, k, turns), turns) })
     }
 
     /// is case i of the stage in use? (all of them, unless only the main ones are and the stage marks some)
@@ -768,18 +774,20 @@ impl App {
             let key = st.name.as_str();
             let by_src = self.rules.has(Some(key), "lista-na-ordem-da-fonte");
             let main_first = self.rules.has(Some(key), "lista-separar-principais");
-            let d = &st.cases;
+            // the cards: the cases, then the composite ones (only where the stage has the rule)
+            let composites: &[crate::data::Case] = if main_first && self.rules.has(Some(key), "lista-casos-compostos") { &st.composites } else { &[] };
+            let d: Vec<&crate::data::Case> = st.cases.iter().chain(composites).collect();
             // each entry: (group, case, group name, is it a main group). A case of a repeating main group (gp) has one entry
             // there and, unless only the main ones count, another in its own group
             let own = |i: usize| d[i].gn.clone().unwrap_or_else(|| self.tx("outros_algoritmos"));
             let mut order: Vec<(i64, usize, String, bool)> = vec![];
-            for i in (0..d.len()).filter(|i| self.case_on(st, *i)) {
-                let c = &d[i];
+            for i in (0..d.len()).filter(|i| *i >= st.cases.len() || self.case_on(st, *i)) {
+                let c = d[i];
                 if !main_first { order.push((1000, i, own(i), false)); continue; }
                 match &c.gp {
                     Some((k, n)) => {
                         order.push((-100 + k, i, n.clone(), true));
-                        if !self.stage_main(key) { order.push((c.gi.unwrap_or(1000), i, own(i), false)); }
+                        if !self.stage_main(key) && i < st.cases.len() { order.push((c.gi.unwrap_or(1000), i, own(i), false)); }
                     }
                     None if c.p => order.push((-1, i, c.gn.clone().unwrap_or_else(|| self.tx("principais")), true)),
                     None => order.push((c.gi.unwrap_or(1000), i, own(i), false)),
@@ -807,11 +815,12 @@ impl App {
                     items.push(band); last = Some(g);
                 }
                 if has_band && !open { continue; }
-                let c = &d[idx];
+                let c = d[idx];
                 let cur = self.cards.get(&(key.to_string(), idx)).and_then(|x| x.alt);
                 let g = self.alg_of(cur, key, idx).unwrap_or_else(|| c.g.clone());
                 let (lay, _) = layout(&self.written(&g, named_on), 0);
                 let mut card = self.card_vm(key, idx);
+                if is_main && card["fig"]["cells"].as_array().map(|a| a.iter().any(|x| x.get("mark").is_some())).unwrap_or(false) { card["look"] = json!(true); }
                 card["title"] = json!(c.t);
                 card["btns"] = json!(self.case_buttons(cur, key, idx, &c.t));
                 card["aria"] = json!(self.data.tx("abrir_caso", &[("caso", c.t.clone())]));
@@ -858,7 +867,7 @@ impl App {
     }
     fn open_case_with(&mut self, stage: &str, i: usize, alg: Option<Vec<crate::data::Group>>) {
         let Some(st) = self.stage(stage) else { return };
-        let Some(c) = st.cases.get(i) else { return };
+        let Some(c) = st.card(i) else { return };
         let mut c = c.clone();
         if let Some(g) = alg { c.g = g; }
         let cs = self.cards.get(&(stage.to_string(), i)).copied().unwrap_or_default();

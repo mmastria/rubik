@@ -55,7 +55,7 @@ const SIMCAM = (() => {                                            // the same c
   const side = Math.max(hi[0] - lo[0], hi[1] - lo[1]) * 1.1, cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2;
   return { faceQuad, proj, box: [cx - side / 2, cy - side / 2, side, side].join(' ') };
 })();
-function figureSVG(fig) {
+function figureSVG(fig, look) {
   if (fig.kind === 'persp') {
     const svg = el('svg', { viewBox: SIMCAM.box }), pts = (q) => q.map(v => v.join(',')).join(' ');
     el('polygon', { points: ARROW.map(([x, z]) => SIMCAM.proj([x, -1.5, z]).join(',')).join(' '), fill: 'none', stroke: '#2b2f3a', 'stroke-width': 0.016, 'stroke-linejoin': 'round' }, svg);
@@ -66,6 +66,10 @@ function figureSVG(fig) {
   const G = 0.208, off = 0.3, svg = el('svg', { viewBox: '-2.35 -2.35 7.7 7.7' });
   fig.cells.forEach(({ x, y, fill }) => el('rect', { x, y, width: 1, height: 1, fill }, svg));
   fig.cells.forEach(({ x, y }) => el('rect', { x, y, width: 1, height: 1, fill: 'none', stroke: '#000', 'stroke-width': 0.15, 'stroke-linejoin': 'miter' }, svg));
+  if (look) fig.cells.forEach(({ x, y, mark }) => {   // a margin in the sticker's own colour, a thin black ring, a lighter middle
+    const R = 0.035, M = 0.07, i = 0.075 + M + R / 2;
+    if (mark) el('rect', { x: x + i, y: y + i, width: 1 - 2 * i, height: 1 - 2 * i, fill: mark, stroke: '#000', 'stroke-width': R }, svg);
+  });
   el('polygon', { points: [[1.33, 5.3], [1.67, 5.3], [1.67, 5.05], [1.88, 5.05], [1.5, 4.8], [1.12, 5.05], [1.33, 5.05]].map(v => v.join(',')).join(' '), fill: 'none', stroke: '#2b2f3a', 'stroke-width': 0.07, 'stroke-linejoin': 'round', transform: 'rotate(' + 90 * (fig.arrow || 0) + ' 1.5 1.5)' }, svg);
   const bar = (x1, y1, x2, y2, c) => el('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': 0.33 }, svg);
   bar(0, -1 - G - off, 3, -1 - G - off, fig.bars.B); bar(0, 4 + G + off, 3, 4 + G + off, fig.bars.F);
@@ -140,7 +144,7 @@ function zoneAt(plate, e) {                                        // which face
   return null;
 }
 function setFigure(plate, fig) {
-  const old = plate.querySelector('svg:not(.rot):not(.cvi)'), s = figureSVG(fig);
+  const old = plate.querySelector('svg:not(.rot):not(.cvi)'), s = figureSVG(fig, plate.dataset.look);
   if (old) old.replaceWith(s); else plate.prepend(s);
 }
 function fitCaseButtons() {                                        // case buttons wider than the plate: the row takes the card's width, lines centred
@@ -194,6 +198,7 @@ function renderLists(lists) {
         ct.appendChild(b);
       });
       const plate = document.createElement('div'); plate.className = 'plate'; const pk = st + '/' + i; plates.set(pk, (plates.get(pk) || []).concat(plate));
+      if (it.look) plate.dataset.look = '1';
       setFigure(plate, it.fig);
       const cvb = document.createElement('button'); cvb.className = 'cvb'; cvb.type = 'button'; cvb.setAttribute('aria-label', tx('variar_cores')); cvb.innerHTML = CVB_SVG;
       ['pointerdown', 'pointerup', 'click'].forEach(ev => cvb.addEventListener(ev, (e) => e.stopPropagation()));

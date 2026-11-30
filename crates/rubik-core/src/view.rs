@@ -31,7 +31,14 @@ impl Colours {
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
-pub struct Cell { pub x: f64, pub y: f64, pub fill: String }
+pub struct Cell {
+    pub x: f64,
+    pub y: f64,
+    pub fill: String,
+    /// lighter fill inside the ring of a marked sticker
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark: Option<String>,
+}
 
 /// a case's picture under colour variation `vk` (stickers) / `bk` (the four bars), top layer turned `turns` times
 pub fn diagram_vm(c: &Colours, d: &Diagram, vk: usize, bk: Option<&[char; 4]>, bkk: usize, turns: usize) -> Value {
@@ -45,11 +52,11 @@ pub fn diagram_vm(c: &Colours, d: &Diagram, vk: usize, bk: Option<&[char; 4]>, b
             let f: Flat = if turns % 4 != 0 { rot_flat(f0, turns % 4) } else { f0.clone() };
             const G: f64 = 0.208;
             let mut cells = vec![];
-            for (r, row) in f.up.iter().enumerate() { for (i, v) in row.iter().enumerate() { cells.push(Cell { x: i as f64, y: r as f64, fill: c.var(v, vk) }); } }
-            for (i, v) in f.back.iter().enumerate() { cells.push(Cell { x: i as f64, y: -1.0 - G, fill: c.var(v, vk) }); }
-            for (i, v) in f.front.iter().enumerate() { cells.push(Cell { x: i as f64, y: 3.0 + G, fill: c.var(v, vk) }); }
-            for (r, v) in f.left.iter().enumerate() { cells.push(Cell { x: -1.0 - G, y: r as f64, fill: c.var(v, vk) }); }
-            for (r, v) in f.right.iter().enumerate() { cells.push(Cell { x: 3.0 + G, y: r as f64, fill: c.var(v, vk) }); }
+            for (r, row) in f.up.iter().enumerate() { for (i, v) in row.iter().enumerate() { cells.push(Cell { x: i as f64, y: r as f64, fill: c.var(v, vk), mark: None }); } }
+            for (i, v) in f.back.iter().enumerate() { cells.push(Cell { x: i as f64, y: -1.0 - G, fill: c.var(v, vk), mark: None }); }
+            for (i, v) in f.front.iter().enumerate() { cells.push(Cell { x: i as f64, y: 3.0 + G, fill: c.var(v, vk), mark: None }); }
+            for (r, v) in f.left.iter().enumerate() { cells.push(Cell { x: -1.0 - G, y: r as f64, fill: c.var(v, vk), mark: None }); }
+            for (r, v) in f.right.iter().enumerate() { cells.push(Cell { x: 3.0 + G, y: r as f64, fill: c.var(v, vk), mark: None }); }
             // bars: the centres of the four sides (B F L R), from photo letters or shifted like the stickers
             let bar = |face: char, i: usize| match bk {
                 Some(letters) => c.table.get(&letters[i].to_string()).cloned().unwrap_or_default(),
@@ -67,4 +74,21 @@ pub fn scene_stickers(st: &State) -> Value {
         if let Some(t) = s.t { o["t"] = Value::String(t.to_string()); }
         o
     }).collect())
+}
+
+/// a css colour #RRGGBB taken 55% of the way to white
+fn lighter(css: &str) -> String {
+    let Some(n) = css.strip_prefix('#').filter(|h| h.len() == 6).and_then(|h| u32::from_str_radix(h, 16).ok()) else { return css.into() };
+    let up = |s: u32| { let c = f64::from((n >> s) & 255); (c + (255.0 - c) * 0.55).round() as u32 };
+    format!("#{:02x}{:02x}{:02x}", up(16), up(8), up(0))
+}
+
+/// mark the stickers of a flat picture chosen by `mask` ("1"), turned with the top layer like the picture
+pub fn mark_cells(fig: &mut Value, mask: &Flat, turns: usize) {
+    let m = rot_flat(mask, turns % 4);
+    let order = m.up.iter().flatten().chain(&m.back).chain(&m.front).chain(&m.left).chain(&m.right);      // the cells' order
+    let Some(cells) = fig["cells"].as_array_mut() else { return };
+    for (cell, on) in cells.iter_mut().zip(order) {
+        if on == "1" { cell["mark"] = Value::String(lighter(cell["fill"].as_str().unwrap_or(""))); }
+    }
 }

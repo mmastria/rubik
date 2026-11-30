@@ -141,6 +141,15 @@ def picture(fig, raw, name):
     for k, f in NET[1:]: out[k] = [v(*f(i)) for i in range(3)]
     return out
 FIGFILES = {}
+def respected(d, keep):
+    """'respeitar' of a main group: the stickers of the flat picture the cube must match (any of the conditions; inside one, all of
+       "posicoes", "face" and "cor"). Same shape as the picture, "1" = respected"""
+    ok = lambda p, n, c: any(("posicoes" not in k or list(p) in k["posicoes"]) and ("face" not in k or n == FACE_N[k["face"]]) and
+                             ("cor" not in k or c in k["cor"]) for k in keep)
+    m = lambda p, n, c: "1" if ok(p, n, c) else "0"
+    out = {"up": [[m((x - 1, 1, z - 1), (0, 1, 0), v) for x, v in enumerate(row)] for z, row in enumerate(d["up"])]}
+    for k, f in NET[1:]: out[k] = [m(*f(i), v) for i, v in enumerate(d[k])]
+    return out
 def stickers(d):                                                        # any picture as a list of (position, normal, code)
     if isinstance(d, list): return [(tuple(p), tuple(n), c) for p, n, c in d]
     out = [((c - 1, 1, r - 1), (0, 1, 0), v) for r, row in enumerate(d["up"]) for c, v in enumerate(row)]
@@ -176,9 +185,9 @@ def figure_of(e, name=None):                                            # a case
         return CFG["figuras"][f]
     return f
 
-def build_stage(sid, st, ref_ids):
+def build_stage(sid, st, ref_ids, extras):
     e, same = stage_cfg(sid, st)
-    if same: return build_stage(same, st, ref_ids)
+    if same: return build_stage(same, st, ref_ids, extras)
     src = e["fonte"]
     items = read_source(src)
     refs = {}
@@ -199,12 +208,14 @@ def build_stage(sid, st, ref_ids):
     assert len(rank) == len(src_seq) == len(by_id), f"{sid}.{st}: ordem da fonte incompleta"
     principais = {norm_id(i) for i in e.get("principais", [])}
     assert principais <= set(rank), f"{sid}.{st}: principais desconhecidos: {principais - set(rank)}"
+    keeps = {}
     tl = {}                                                             # main groups that repeat their cases (they stay in their own group too)
     for k, gr in enumerate(e.get("grupos_principais", [])):
         for i in gr["ids"]:
             assert norm_id(i) in rank, f"{sid}.{st}: grupo {gr['nome']}: caso desconhecido {i}"
             assert norm_id(i) not in tl, f"{sid}.{st}: caso {i} em dois grupos principais"
             tl[norm_id(i)] = (k, gr["nome"])
+            if "respeitar" in gr: keeps[norm_id(i)] = gr["respeitar"]
     assert not (tl and principais), f"{sid}.{st}: use principais ou grupos_principais"
     gmap = {}                                                           # Grupos de Algoritmos: the cases that are not main, grouped as the source or the user classifies them
     for k, gr in enumerate(e.get("grupos", [])):
@@ -216,12 +227,14 @@ def build_stage(sid, st, ref_ids):
     if src.get("so-os-casos-da-fonte"): ids = [i for i in ids if i in by_id]       # a partial source: only the cases it has (of the reference's list)
     disp = {norm_id(i): i for i, _ in (items if ref_ids is None else read_source(stage_cfg(REF_SET, st)[0]["fonte"]))}
     out = []
+    made = {}                                                           # case id -> (algorithm, lines), for the composite cards
     for nid in ids:
         assert nid in by_id, f"{sid}.{st}: falta o caso {nid}"
         _, alts = by_id[nid]; raw = alts[0]; name = disp[nid]
         g = group(raw, src.get("agrupamento", {"modo": "fonte"}), refs.get(nid, []))
         if name in adj: g = adjust(g, adj[name], src["ajustes"].get("estilo", "linhas-proprias"))
         fg = figure_of(e, name); d = picture(fg, raw, name)
+        made[nid] = (raw, g)
         case = {"t": e["titulo"].replace("{id}", name), "g": g, "d": d, "o": rank[nid]}      # o: place in the source's own order
         if nid in tl:                                                   # gp, gpn: place and name of the main group that repeats the case
             case["p"] = 1; case["gp"], case["gpn"] = tl[nid]
@@ -230,10 +243,19 @@ def build_stage(sid, st, ref_ids):
             case["p"] = 1                                               # p: a main algorithm of the stage, as the source or the user marks it
             if e.get("nome_principais"): case["gn"] = e["nome_principais"]   # gn: the group's name (main group: only when it is not the default "Principais")
         elif nid in gmap: case["gi"], case["gn"] = gmap[nid]            # gi: the group's place in the stage, gn: its name
+        if nid in keeps: case["obs"] = respected(d, keeps[nid])           # obs: what the cube must match (main group of a look that does not finish the stage)
         if fg.get("vista") == "perspectiva" and fg.get("pecas-do-caso"):    # par: every sticker of the case's pieces (the pair), also the ones the picture hides, with the real colours
             case["par"] = [[list(q[0]), list(q[1]), colour] for q, final, colour in case_state(raw) if list(final[0]) in fg["pecas-do-caso"]]
         if fg.get("rules"): case["rules"] = chk(fg["rules"], f"{sid}.{st}.{name} (figura)")        # rules that come with the case's picture (stage mixing picture kinds)
         out.append(case)
+    # composite cards of a main group: no algorithm of their own, the group's cases and top turns in sequence ("passos")
+    for k, gr in enumerate(e.get("grupos_principais", [])):
+        for n, cp in enumerate(gr.get("compostos", [])):
+            parts = [made[norm_id(p)] if norm_id(p) in made else (p, [["l", tokens(p), 1]]) for p in cp["passos"]]
+            fg = figure_of(e); d = picture(fg, " ".join(unwrap(r) for r, _ in parts), cp["nome"])
+            case = {"t": cp["nome"], "g": [list(line) for _, lines in parts for line in lines], "d": d, "o": len(rank) + n, "p": 1, "gp": k, "gpn": gr["nome"]}
+            if "respeitar" in gr: case["obs"] = respected(d, gr["respeitar"])
+            extras.append(case)
     return out
 
 # ---------- notation (conjuntos.json "notacao") and columns ----------
@@ -264,11 +286,13 @@ out["centrais"] = CFG["notacao"]["centrais"]
 for sid in sorted(SETS, key=lambda k: SETS[k]["ordem"]):
     m = SETS[sid]; algs = {}
     for st in m["etapas"]:
-        cases = build_stage(sid, st, None if sid == REF_SET or st not in ref_ids else ref_ids[st])   # a stage the reference set lacks keeps its own cases
-        for c in cases:
+        extras = []
+        cases = build_stage(sid, st, None if sid == REF_SET or st not in ref_ids else ref_ids[st], extras)   # a stage the reference set lacks keeps its own cases
+        for c in cases + extras:
             c["g"] = [[k, [u for t in g for u in write(t)], n] for k, g, n in c["g"]]
             c["g"] = [list(r) for r in cols.columnize([(k, g, n) for k, g, n in c["g"]])]
         algs[st] = {"rules": chk(m["etapas"][st].get("rules", []), f"{sid}.{st}"), "objetivo": m["etapas"][st].get("objetivo"), "casos": cases}
+        if extras: algs[st]["compostos"] = extras
     out[sid] = {"nome": m["nome"], "abrev": m.get("abrev", m["nome"]), "ordem": m["ordem"], "padrao": m["padrao"], "parcial": m.get("parcial", False), "origem": m["origem"],
                 "rules": chk(m.get("rules", []), sid), "intuitivas": m.get("intuitivas", []), "algs": algs}
 # the same case has the same name in every method: a case whose picture is the one of a case of the default method's

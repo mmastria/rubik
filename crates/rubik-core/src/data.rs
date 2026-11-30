@@ -44,6 +44,8 @@ pub struct Case {
     /// main group (place, name) that repeats the case: it is listed there and also in its own group
     pub gp: Option<(i64, String)>,
     pub rules: Vec<String>,
+    /// the stickers of the flat picture the cube must match ("1"), only for cases that mark them in a main group
+    pub obs: Option<Flat>,
     /// every sticker of the case's own pieces (the pair) with its real colour, also those the picture hides
     pub par: Vec<([i8; 3], [i8; 3], char)>,
 }
@@ -54,6 +56,13 @@ pub struct Stage {
     pub rules: Vec<String>,
     pub objective: String,
     pub cases: Vec<Case>,
+    /// composite cards of a main group (indexed after the cases): shown and simulated, never counted as cases
+    pub composites: Vec<Case>,
+}
+
+impl Stage {
+    /// what card `i` shows: a case, or after them a composite card
+    pub fn card(&self, i: usize) -> Option<&Case> { self.cases.get(i).or_else(|| self.composites.get(i - self.cases.len())) }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -142,6 +151,7 @@ fn case(v: &Value) -> Case {
         gn: o.get("gn").and_then(|x| x.as_str()).map(|x| x.to_string()),
         gp: o.get("gp").and_then(|x| x.as_i64()).map(|k| (k, s(&o["gpn"]))),
         rules: strs(o.get("rules")),
+        obs: o.get("obs").map(|x| serde_json::from_value(x.clone()).expect("obs")),
         par: o.get("par").and_then(|x| x.as_array()).map(|a| a.iter().map(|e| { let v = |i: usize| -> [i8; 3] { let q = e[i].as_array().unwrap(); [q[0].as_i64().unwrap() as i8, q[1].as_i64().unwrap() as i8, q[2].as_i64().unwrap() as i8] }; (v(0), v(1), s(&e[2]).chars().next().unwrap_or('g')) }).collect()).unwrap_or_default(),
     }
 }
@@ -158,6 +168,7 @@ impl Data {
                 rules: strs(a.get("rules")),
                 objective: a.get("objetivo").map(s).unwrap_or_default(),
                 cases: a["casos"].as_array().unwrap().iter().map(case).collect(),
+                composites: a.get("compostos").and_then(|x| x.as_array()).map(|x| x.iter().map(case).collect()).unwrap_or_default(),
             }).collect();
             let origin = o.get("origem").and_then(|x| x.as_object()).map(|m| m.iter()
                 .map(|(k, v)| (k.clone(), serde_json::from_value(v.clone()).unwrap_or(Origin { texto: None, url: None, nota: None, curto: None })))

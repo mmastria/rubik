@@ -762,3 +762,82 @@ fn central_slices_setting() {
     assert_eq!(slice(&long), 0);
     assert!(long.len() > short.len());
 }
+
+#[test]
+fn two_looks_cards_mark_what_must_be_respected() {
+    let mut a = app();
+    let r = go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: None });
+    let marks = |it: &Value| it["fig"]["cells"].as_array().unwrap().iter().filter(|c| c["mark"].is_string()).count();
+    for (pane, band, n) in [("OLL", "Two Looks 1 - Cruz", 5), ("PLL", "Two Looks 1 - Cantos", 17), ("OLL", "Two Looks 2 - Cantos", 0), ("PLL", "Two Looks 2 - Meios", 0)] {
+        let items = r["vm"]["lists"]["panes"].as_array().unwrap().iter().find(|p| p["stage"] == pane).unwrap()["items"].as_array().unwrap();
+        let from = items.iter().position(|x| x["band"] == band).unwrap() + 1;
+        let cards: Vec<&Value> = items[from..].iter().take_while(|x| x.get("band").is_none()).collect();
+        assert!(!cards.is_empty(), "{band}");
+        for c in cards {
+            assert_eq!(c["look"] == true, n > 0, "{band} {}", c["title"]);
+            if n > 0 { assert_eq!(marks(c), n, "{band} {}", c["title"]); }
+        }
+    }
+}
+
+#[test]
+fn only_the_first_look_marks_and_only_in_its_group() {
+    let mut a = app();
+    go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: None });
+    let r = go(&mut a, Msg::GroupsAll { stage: "OLL".into() });
+    let items = r["vm"]["lists"]["panes"].as_array().unwrap().iter().find(|p| p["stage"] == "OLL").unwrap()["items"].as_array().unwrap();
+    let of = |t: &str| items.iter().filter(|x| x["title"] == t).map(|x| x["look"] == true).collect::<Vec<_>>();
+    assert_eq!(of("OLL 44"), vec![true, false]);
+    assert_eq!(of("OLL 45"), vec![true, false]);
+    assert_eq!(of("OLL 21"), vec![false, false]);
+}
+
+#[test]
+fn marks_turn_with_the_top_layer() {
+    let mut a = app();
+    let r = go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: None });
+    let items = r["vm"]["lists"]["panes"].as_array().unwrap().iter().find(|p| p["stage"] == "OLL").unwrap()["items"].as_array().unwrap();
+    let it = items.iter().find(|x| x["title"] == "OLL 44").unwrap().clone();
+    let i = it["i"].as_u64().unwrap() as usize;
+    // marked cells are always the yellow ones the case asks for, wherever the turn takes them
+    let check = |fig: &Value| {
+        let marked: Vec<&Value> = fig["cells"].as_array().unwrap().iter().filter(|c| c["mark"].is_string()).collect();
+        assert_eq!(marked.len(), 5);
+        let first = marked[0]["fill"].clone();
+        assert!(marked.iter().all(|c| c["fill"] == first), "{marked:?}");
+        marked.iter().map(|c| format!("{},{}", c["x"], c["y"])).collect::<Vec<_>>()
+    };
+    let before = check(&it["fig"]);
+    let r2 = go(&mut a, Msg::CardGesture { stage: "OLL".into(), i, zone: Some("front".into()), dx: -100.0, dy: 0.0 });
+    let after = check(&r2["vm"]["cards"][0]["fig"]);
+    assert_ne!(before, after);
+}
+
+#[test]
+fn dot_card_lives_only_in_the_cross_look() {
+    let mut a = app();
+    let r = go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: None });
+    let items = r["vm"]["lists"]["panes"].as_array().unwrap().iter().find(|p| p["stage"] == "OLL").unwrap()["items"].as_array().unwrap().clone();
+    let from = items.iter().position(|x| x["band"] == "Two Looks 1 - Cruz").unwrap() + 1;
+    let titles: Vec<&str> = items[from..].iter().take_while(|x| x.get("band").is_none()).map(|x| x["title"].as_str().unwrap()).collect();
+    assert_eq!(titles, vec!["OLL 45", "OLL 44", "Ponto"]);
+    let dot = items.iter().find(|x| x["title"] == "Ponto").unwrap();
+    assert_eq!(dot["look"], true);
+    assert_eq!(dot["fig"]["cells"].as_array().unwrap().iter().filter(|c| c["mark"].is_string()).count(), 5);
+    assert_eq!(dot["btns"].as_array().unwrap().len(), 1);
+    // in the picture no edge shows yellow on top (cells 1, 3, 5, 7 of the top face); the centre does
+    let yellow = dot["fig"]["cells"][4]["fill"].clone();
+    for k in [1, 3, 5, 7] { assert_ne!(dot["fig"]["cells"][k]["fill"], yellow, "top edge {k}"); }
+    // it does not count as a case of the stage
+    let st = a.data.methods[a.method].stages.iter().find(|s| s.name == "OLL").unwrap();
+    assert_eq!(st.cases.len(), 57);
+    // it opens the simulator and the algorithm orients the whole last layer
+    let i = dot["i"].as_u64().unwrap() as usize;
+    let mut r = go(&mut a, Msg::CardClick { stage: "OLL".into(), i, key: true });
+    assert!(!r["vm"]["sim"].is_null());
+    let end = ctl(&r)["max"].as_u64().unwrap() as usize;
+    r = go(&mut a, Msg::Seek { k: end });
+    let up: Vec<String> = r["vm"]["sim"]["scene"]["stickers"].as_array().unwrap().iter()
+        .filter(|s| s["n"] == serde_json::json!([0, 1, 0])).map(|s| s["c"].as_str().unwrap().to_string()).collect();
+    assert_eq!(up, vec!["Y"; 9]);
+}

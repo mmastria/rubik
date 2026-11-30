@@ -767,6 +767,8 @@
    },
    "OLL": {
     "rules": [
+     "lista-marcar-o-que-observar",
+      "lista-casos-compostos",
      "vista-planificada",
      "girar-u-na-figura",
      "abrir-pela-face-de-cima",
@@ -849,6 +851,8 @@
     "figura": "orientacao",
     "grupos_principais": [
      {
+      "respeitar": [{"posicoes": [[0, 1, 0], [0, 1, -1], [-1, 1, 0], [1, 1, 0], [0, 1, 1]], "cor": ["Y"]}],
+      "compostos": [{"nome": "Ponto", "passos": ["45", "U2", "44"]}],
       "nome": "Two Looks 1 - Cruz",
       "ids": [
        "45",
@@ -1001,6 +1005,7 @@
    },
    "PLL": {
     "rules": [
+     "lista-marcar-o-que-observar",
      "vista-planificada",
      "girar-u-na-figura",
      "abrir-pela-face-de-cima",
@@ -1026,6 +1031,7 @@
     "figura": "pll-do-arquivo",
     "grupos_principais": [
      {
+      "respeitar": [{"face": "U"}, {"posicoes": [[-1, 1, -1], [1, 1, -1], [-1, 1, 1], [1, 1, 1]]}],
       "nome": "Two Looks 1 - Cantos",
       "ids": [
        "Aa",
