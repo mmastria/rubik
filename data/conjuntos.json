@@ -21,7 +21,9 @@
   "simulador-livre-resolver-parcial",
   "simulador-toque-lateral-passo",
   "simulador-toque-no-passo",
-  "lupa-no-estado-atual"
+  "lupa-no-estado-atual",
+  "foto-sequencia-mostrar-giros",
+  "foto-miniatura-hachurar-o-que-nao-importa"
  ],
  "casos_referencia": "cfopstd",
  "esquema": {

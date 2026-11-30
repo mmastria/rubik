@@ -65,6 +65,9 @@ function figureSVG(fig, look) {
   }
   const G = 0.208, off = 0.3, svg = el('svg', { viewBox: '-2.35 -2.35 7.7 7.7' });
   fig.cells.forEach(({ x, y, fill }) => el('rect', { x, y, width: 1, height: 1, fill }, svg));
+  fig.cells.forEach(({ x, y, hatch }) => {            // two diagonals over a sticker that does not matter; the grid covers their ends
+    if (hatch) el('path', { d: `M${x} ${y + 0.7}L${x + 0.7} ${y}M${x + 0.3} ${y + 1}L${x + 1} ${y + 0.3}`, stroke: hatch, 'stroke-width': 0.13, fill: 'none' }, svg);
+  });
   fig.cells.forEach(({ x, y }) => el('rect', { x, y, width: 1, height: 1, fill: 'none', stroke: '#000', 'stroke-width': 0.15, 'stroke-linejoin': 'miter' }, svg));
   if (look) fig.cells.forEach(({ x, y, mark }) => {   // a margin in the sticker's own colour, a thin black ring, a lighter middle
     const R = 0.035, M = 0.07, i = 0.075 + M + R / 2;
@@ -687,7 +690,9 @@ function renderReading(r) {
     fig.appendChild(figureSVG(m.fig));
     const open = () => send({ t: 'ReadingOpen', i: m.i });
     fig.addEventListener('click', open);
-    row.append(bs, fig); algs.appendChild(row);
+    row.append(bs, fig);
+    const turn = (txt) => { if (!txt) return; const t = document.createElement('div'); t.className = 'resTurn'; t.textContent = txt; algs.appendChild(t); };
+    turn(m.before); algs.appendChild(row); turn(m.after);       // the turns of a sequence, around the step
   });
   fitBox('resSheet', 'resView');
 }

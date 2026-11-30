@@ -732,6 +732,14 @@ impl App {
         fig
     }
 
+    /// the small picture beside an algorithm of the reading. Ring (list) and hatching (here) are masks laid over the
+    /// case's picture, never part of it, and only in the Two Looks context: here, a stage using only its main cases
+    fn thumb(&self, stage: &str, c: &crate::data::Case, mut fig: Value, turns: usize, vk: usize) -> Value {
+        let on = crate::motor::reading::StageRules { rules: &self.rules, stage: Some(stage) }.thumb_hatched() && self.stage_main(stage);
+        if let Some(m) = c.obs.as_ref().filter(|_| on) { crate::view::hatch_cells(&mut fig, m, turns, &self.colours.var("g", vk)); }
+        fig
+    }
+
     fn card_vm(&self, stage: &str, i: usize) -> Value {
         let st = self.stage(stage).unwrap();
         let c = st.card(i).unwrap();
@@ -1249,6 +1257,15 @@ impl App {
         }
     }
     /// a solution on screen: one titled list per algorithm (Algs) or the plain moves
+    /// the moves of a section of turns, two turns of one face in a row joined as the simulator does (cancel_joins)
+    fn joined_turns(&self, groups: &[crate::data::Group]) -> String {
+        let (lay, mut seq) = layout(&self.written(groups, false), 0);
+        let n = lay.rows.iter().map(|r| r.pre.len() + r.moves.len() + r.post.len()).sum::<usize>();
+        let mut out = vec![Seg { title: String::new(), gold: false, layout: lay }];
+        cancel_joins(&mut out, &mut seq, &[(0, n)]);
+        let cells = out[0].layout.rows.iter().flat_map(|r| r.pre.iter().chain(&r.moves).chain(&r.post));
+        cells.filter(|c| !c.off).map(|c| c.tok.clone()).collect::<Vec<_>>().join(" ")
+    }
     fn start_solution(&mut self, segs: Vec<(String, bool, Vec<crate::data::Group>)>) {
         let named_on = self.rules.has(None, "algs-gatilhos-nomeados");
         let (mut out, mut seq, mut cell, mut lines) = (vec![], vec![], 0usize, 0usize);
@@ -1589,12 +1606,23 @@ impl App {
             let st = r.stage.as_deref().unwrap_or("");
             let cases = self.stage(st).map(|s| s.cases.clone()).unwrap_or_default();
             let pv = crate::motor::reading::photo_var(&r.rd, &crate::motor::reading::Scheme { s: self.scheme });
-            v["rows"] = json!(segs.iter().filter_map(|g| {
-                let name = g.title.split(" / ").nth(1).unwrap_or(&g.title).to_string();
-                let idx = cases.iter().position(|c| c.t == name)?;
-                let fig = diagram_vm(&self.colours, &cases[idx].d, pv, None, pv, 0);
-                Some(json!({ "i": idx, "btns": self.case_buttons(r.alt.get(&idx).copied(), st, idx, &name), "fig": fig, "aria": self.data.tx("abrir_caso", &[("caso", name)]) }))
-            }).collect::<Vec<_>>());
+            // each algorithm is listed alone; the turns between two of them go with the row
+            // they precede, the ones after the last algorithm with the last row
+            let adj = self.tx("ajustes");
+            let show = crate::motor::reading::StageRules { rules: &self.rules, stage: Some(st) }.sequence_turns();
+            let (mut rows, mut before): (Vec<Value>, String) = (vec![], String::new());
+            for (title, gold, groups) in crate::motor::method::with_adjusts(segs.clone(), &adj) {
+                if !gold && title == adj { before = self.joined_turns(&groups); continue; }
+                let name = title.split(" / ").nth(1).unwrap_or(&title).to_string();
+                let Some(idx) = cases.iter().position(|c| c.t == name) else { continue };
+                let fig = self.thumb(st, &cases[idx], diagram_vm(&self.colours, &cases[idx].d, pv, None, pv, 0), 0, pv);
+                let mut row = json!({ "i": idx, "btns": self.case_buttons(r.alt.get(&idx).copied(), st, idx, &name), "fig": fig, "aria": self.data.tx("abrir_caso", &[("caso", name)]) });
+                let turns = std::mem::take(&mut before);
+                if show && !turns.is_empty() { row["before"] = json!(turns); }
+                rows.push(row);
+            }
+            if show && !before.is_empty() { if let Some(last) = rows.last_mut() { last["after"] = json!(before); } }
+            v["rows"] = json!(rows);
         } else if let Some(e) = &r.error { v["msg"] = json!(e); }
         else {
             if r.matches.len() >= 2 { v["msg"] = json!(self.data.tx("casos_possiveis", &[("n", r.total.to_string())])); v["groupTitle"] = json!(self.tx("alternativas")); }
@@ -1611,9 +1639,9 @@ impl App {
                         let Diagram::Flat(f) = &c.d else { unreachable!() };
                         let mp = |v: &String| { let ch = v.chars().next().unwrap_or('g'); match sides.iter().position(|x| *x == ch) { Some(q) => map4[q].to_string(), None => v.clone() } };
                         let mf = crate::data::Flat { up: f.up.iter().map(|r| r.iter().map(mp).collect()).collect(), back: f.back.iter().map(mp).collect(), front: f.front.iter().map(mp).collect(), left: f.left.iter().map(mp).collect(), right: f.right.iter().map(mp).collect() };
-                        diagram_vm(&self.colours, &Diagram::Flat(mf), 0, Some(&bars), 0, t)
+                        self.thumb(st, c, diagram_vm(&self.colours, &Diagram::Flat(mf), 0, Some(&bars), 0, t), t, 0)
                     }
-                    _ => diagram_vm(&self.colours, &c.d, pv, None, pv, 0),
+                    _ => self.thumb(st, c, diagram_vm(&self.colours, &c.d, pv, None, pv, 0), 0, pv),
                 };
                 json!({ "i": m.idx, "btns": self.case_buttons(r.alt.get(&m.idx).copied(), st, m.idx, &m.name), "fig": fig, "aria": self.data.tx("abrir_caso", &[("caso", m.name.clone())]) })
             }).collect::<Vec<_>>());

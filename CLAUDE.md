@@ -24,7 +24,7 @@ Skill do projeto: `.claude/skills/rubik-kit/SKILL.md` (modelo de dados, regras, 
 4. Mudou regra/dado/fluxo/arquitetura → `uv run tools/build.py --skip-data --skip-wasm --docs` (regera `dist/docs/`: Regras_Implementadas, Navegacao, Arquitetura em PDF). Fluxo de telas: editar `docs/diag/navegacao.mmd`. Métodos: `uv run tools/build.py --skip-data --skip-wasm --pdfs` (`dist/metodos/`).
    - **Tudo que é gerado vai só em `dist/` (fora do git), só a última versão, sem número no nome; `docs/` guarda apenas fontes.**
 5. Publicar (só quando pedido): GitHub Pages `https://mmastria.github.io/rubik/`, branch `gh-pages` só com `index.html` (= `dist/rubik.html`) e `.nojekyll`. O repositório `mmastria/rubik` é público: nada pessoal no commit. Entregar tgz `rubik_vNNN.tgz` (excluir `target`, `tests/_*.js`, `dist/*.png`). Não publicar no claude.ai (o artifact foi excluído).
-6. Última versão publicada: **v245**; a em desenvolvimento é a de `web/versao.txt` (mostrada em Configurações; subir ao publicar).
+6. Última versão publicada: **v246**; a em desenvolvimento é a de `web/versao.txt` (mostrada em Configurações; subir ao publicar).
 
 ## Preferências de produto
 - Mobile primeiro; no desktop só mouse (sem atalhos de teclado). Toasts 2 s. Nenhuma mensagem de UI não pedida.

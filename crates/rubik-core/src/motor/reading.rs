@@ -57,6 +57,10 @@ impl StageRules<'_> {
     pub fn slot_pair(&self) -> bool { self.has("foto-reconhecer-par-do-slot") }
     /// the stage assumes the lower layers solved
     pub fn lower_layers(&self) -> bool { self.has("foto-camadas-de-baixo-resolvidas") }
+    /// a photo answered by a sequence of algorithms lists the turns between them
+    pub fn sequence_turns(&self) -> bool { self.has("foto-sequencia-mostrar-giros") }
+    /// the small picture beside an algorithm of the reading hatches what does not have to be observed
+    pub fn thumb_hatched(&self) -> bool { self.has("foto-miniatura-hachurar-o-que-nao-importa") }
     /// without a stage the photo goes straight to the free simulator
     pub fn free_simulator(&self) -> bool { self.has("foto-sem-etapa-para-simulador") }
     /// the photo can recognise cases here: by the stage's own rules or by the rules of any of its cases (`case_rules`)

@@ -841,3 +841,92 @@ fn dot_card_lives_only_in_the_cross_look() {
         .filter(|s| s["n"] == serde_json::json!([0, 1, 0])).map(|s| s["c"].as_str().unwrap().to_string()).collect();
     assert_eq!(up, vec!["Y"; 9]);
 }
+
+/// 'foto-sequencia-mostrar-giros': the listed sequence says the turns made before / after each algorithm; doing exactly
+/// what is listed (turns + whole algorithms) from the photographed cube solves the stage
+#[test]
+fn photo_sequence_lists_the_turns() {
+    use rubik_core::algtext::flat_moves;
+    use rubik_core::cube::{apply_tok, skey, start_state, State};
+    use rubik_core::cube::vis; use rubik_core::motor::reading::Reading;
+    let see = |s0: &State| { let mut rd = Reading::default(); for s in s0 { let k = skey(s.p, s.n); if vis().iter().any(|(p, n)| skey(*p, *n) == k) { rd.grid.insert(k, Some(s.c)); } } rd };
+    let words = |v: &serde_json::Value| v.as_str().unwrap_or("").split_whitespace().map(String::from).collect::<Vec<_>>();
+    let mut turns_seen = 0;
+    for (case, tab, pre) in [("V", "PLL", ""), ("Y", "PLL", ""), ("Na", "PLL", ""), ("OLL 1", "OLL", ""), ("OLL 33", "OLL", ""), ("OLL 33", "OLL", "U"), ("V", "PLL", "U2")] {
+        let mut a = app();
+        go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some(tab.into()), speed: None, main: Some(true) });
+        let st = a.data.methods[a.method].stages.iter().find(|s| s.name == tab).unwrap().clone();
+        let c = st.cases.iter().find(|c| c.t == case).unwrap();
+        let mut s = start_state(&a.scheme, &flat_moves(&c.g), &[]);
+        if !pre.is_empty() { s = apply_tok(&s, pre); }
+        a.show_reading(see(&s));
+        let r = a.response_value();
+        for row in r["vm"]["reading"]["rows"].as_array().unwrap() {
+            let i = row["i"].as_u64().unwrap() as usize;
+            let (before, after) = (words(&row["before"]), words(&row["after"]));
+            turns_seen += before.len() + after.len();
+            for t in before.iter().cloned().chain(flat_moves(&st.cases[i].g)).chain(after) { s = apply_tok(&s, &t); }
+        }
+        let mut by = std::collections::HashMap::new();
+        for q in &s {
+            if tab == "PLL" { let e = by.entry(q.n).or_insert(q.c); assert_eq!(*e, q.c, "{case} {pre}: not solved"); }
+            else if q.n == [0, 1, 0] { assert_eq!(q.c, 'Y', "{case} {pre}: top not yellow"); }
+        }
+    }
+    assert!(turns_seen > 0);
+}
+
+// beside an algorithm of the reading, a case that marks what to observe hatches the other coloured stickers
+#[test]
+fn reading_thumbnail_hatches_what_does_not_matter() {
+    use rubik_core::algtext::flat_moves;
+    use rubik_core::cube::{skey, start_state, vis};
+    use rubik_core::motor::reading::Reading;
+    let mut a = app();
+    go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: Some(true) });
+    let st = a.data.methods[a.method].stages.iter().find(|s| s.name == "OLL").unwrap().clone();
+    let mut checked = 0;
+    for case in ["OLL 1", "OLL 33", "OLL 44", "OLL 45"] {
+        let c = st.cases.iter().find(|c| c.t == case).unwrap();
+        let s = start_state(&a.scheme, &flat_moves(&c.g), &[]);
+        let mut rd = Reading::default();
+        for q in &s { let k = skey(q.p, q.n); if vis().iter().any(|(p, n)| skey(*p, *n) == k) { rd.grid.insert(k, Some(q.c)); } }
+        a.show_reading(rd);
+        let r = a.response_value();
+        for row in r["vm"]["reading"]["rows"].as_array().unwrap() {
+            let case = &st.cases[row["i"].as_u64().unwrap() as usize];
+            let Some(obs) = &case.obs else { continue };
+            let cells = row["fig"]["cells"].as_array().unwrap();
+            let seen: Vec<&String> = obs.up.iter().flatten().chain(&obs.back).chain(&obs.front).chain(&obs.left).chain(&obs.right).collect();
+            for (k, (cell, on)) in cells.iter().zip(seen).enumerate() {
+                let hatched = on != "1" && cell["fill"] != "#404040";
+                assert_eq!(cell["hatch"].is_string(), hatched, "{} cell {k}", case.t);
+            }
+            assert!(cells.iter().any(|c| c["hatch"].is_string()));
+            assert!(cells.iter().all(|c| c["mark"].is_null()));
+            checked += 1;
+        }
+    }
+    assert!(checked > 0);
+}
+
+// the mask belongs to the Two Looks context: with every algorithm in use the small pictures are the original ones
+#[test]
+fn reading_thumbnail_has_no_mask_outside_two_looks() {
+    use rubik_core::algtext::flat_moves;
+    use rubik_core::cube::{skey, start_state, vis};
+    use rubik_core::motor::reading::Reading;
+    let mut a = app();
+    go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: Some(false) });
+    let st = a.data.methods[a.method].stages.iter().find(|s| s.name == "OLL").unwrap().clone();
+    let c = st.cases.iter().find(|c| c.t == "OLL 44").unwrap();
+    assert!(c.obs.is_some());
+    let s = start_state(&a.scheme, &flat_moves(&c.g), &[]);
+    let mut rd = Reading::default();
+    for q in &s { let k = skey(q.p, q.n); if vis().iter().any(|(p, n)| skey(*p, *n) == k) { rd.grid.insert(k, Some(q.c)); } }
+    a.show_reading(rd);
+    let r = a.response_value();
+    let rows = r["vm"]["reading"]["rows"].as_array().unwrap();
+    assert!(rows.iter().any(|row| st.cases[row["i"].as_u64().unwrap() as usize].obs.is_some()));
+    for row in rows { assert!(row["fig"]["cells"].as_array().unwrap().iter().all(|c| c["hatch"].is_null() && c["mark"].is_null())); }
+}

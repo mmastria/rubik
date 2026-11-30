@@ -83,12 +83,20 @@ fn lighter(css: &str) -> String {
     format!("#{:02x}{:02x}{:02x}", up(16), up(8), up(0))
 }
 
-/// mark the stickers of a flat picture chosen by `mask` ("1"), turned with the top layer like the picture
-pub fn mark_cells(fig: &mut Value, mask: &Flat, turns: usize) {
+/// the cells of a flat picture, each with whether `mask` ("1") chooses it; the mask turns with the top layer like the picture
+fn masked_cells(fig: &mut Value, mask: &Flat, turns: usize, mut f: impl FnMut(&mut Value, bool)) {
     let m = rot_flat(mask, turns % 4);
     let order = m.up.iter().flatten().chain(&m.back).chain(&m.front).chain(&m.left).chain(&m.right);      // the cells' order
     let Some(cells) = fig["cells"].as_array_mut() else { return };
-    for (cell, on) in cells.iter_mut().zip(order) {
-        if on == "1" { cell["mark"] = Value::String(lighter(cell["fill"].as_str().unwrap_or(""))); }
-    }
+    for (cell, on) in cells.iter_mut().zip(order) { f(cell, on == "1"); }
+}
+
+/// mark the chosen stickers (ring and lighter middle)
+pub fn mark_cells(fig: &mut Value, mask: &Flat, turns: usize) {
+    masked_cells(fig, mask, turns, |cell, on| if on { cell["mark"] = Value::String(lighter(cell["fill"].as_str().unwrap_or(""))); });
+}
+
+/// hatch, in `grey`, every coloured sticker that is not chosen (a grey one stays as it is)
+pub fn hatch_cells(fig: &mut Value, mask: &Flat, turns: usize, grey: &str) {
+    masked_cells(fig, mask, turns, |cell, on| if !on && cell["fill"].as_str() != Some(grey) { cell["hatch"] = Value::String(grey.into()); });
 }
