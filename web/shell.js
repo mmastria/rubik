@@ -677,7 +677,8 @@ function renderReading(r) {
     b.addEventListener('click', () => send({ t: 'ReadingToSimulator' }));
     algs.appendChild(b);
   }
-  if (r.rows && r.groupTitle) { const t = document.createElement('div'); t.className = 'solTitle grpTitle'; t.textContent = r.groupTitle; algs.appendChild(t); }
+  const title = (txt) => { if (!txt) return; const t = document.createElement('div'); t.className = 'solTitle grpTitle'; t.textContent = txt; algs.appendChild(t); };
+  if (r.rows) title(r.groupTitle);
   (r.rows || []).forEach(m => {
     const row = document.createElement('div'); row.className = 'resRow';
     const bs = document.createElement('div'); bs.className = 'resBtns';
@@ -692,7 +693,7 @@ function renderReading(r) {
     fig.addEventListener('click', open);
     row.append(bs, fig);
     const turn = (txt) => { if (!txt) return; const t = document.createElement('div'); t.className = 'resTurn'; t.textContent = txt; algs.appendChild(t); };
-    turn(m.before); algs.appendChild(row); turn(m.after);       // the turns of a sequence, around the step
+    title(m.title); turn(m.before); algs.appendChild(row); turn(m.after);       // the look, and the turns around its algorithm
   });
   fitBox('resSheet', 'resView');
 }

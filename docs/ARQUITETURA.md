@@ -186,13 +186,25 @@ escolhe o algoritmo que mais avança na hora e mistura os olhares (cantos antes 
 para consertar). Nessas etapas vale `search_looks`: cada grupo principal é um olhar, na ordem, só com os seus algoritmos,
 até cumprir o `objetivo` do grupo em `conjuntos.json` (`eoll` = meios orientados, `cpll` = cantos permutados, em qualquer
 giro da camada de cima; no `data.json`, campo `olhares`); o último cumpre o objetivo da etapa. Em cada olhar: menos
-algoritmos, depois menos movimentos. Sem olhares, ou com todos os casos em uso, a etapa é um olhar só. O giro final da
-camada de cima não usa algoritmo. Vale para a Sequência da foto e para o Algs. Na Sequência, a figura de cada passo tem
-as cores do cubo naquele momento (`foto-sequencia-figura-do-cubo`, `motor/reading.rs: step_view`), e o simulador aberto por ela começa
-nessa mesma posição: lista e simulador partem dos mesmos passos (`app.rs: sequence_steps`) e das cores da
+algoritmos, depois menos movimentos. No Algs, sem olhares ou com todos os casos em uso, a etapa é um olhar só. O giro final
+da camada de cima não usa algoritmo.
+
+**Foto por olhares** (regra `foto-responder-por-olhares`: OLL e PLL do Adel, só com os principais; `app.rs: looks_on`).
+Cada algoritmo aparece sob o nome da sua sub-etapa (o grupo principal: "Two Looks - Cruz", "Two Looks - Cantos"...). Etapa
+sem a regra (como as do ZZ) nunca responde à foto com algoritmos encadeados: ou um caso em uso, ou nenhum. A figura de cada
+olhar tem as cores do cubo naquele momento (`foto-olhares-figura-do-cubo`, `motor/reading.rs: step_view`), e o simulador aberto por ela começa
+nessa mesma posição: lista e simulador partem dos mesmos passos (`app.rs: look_steps`) e das cores da
 figura (`picture_reading`). O cartão composto
-(Ponto) é um passo da Sequência no lugar dos seus algoritmos (`foto-sequencia-usar-compostos`); o Algs não o usa. Testes: `tests/looks.rs`
+(Ponto) responde pelo seu olhar no lugar dos seus algoritmos (`foto-olhares-usar-compostos`); o Algs não o usa. Testes: `tests/looks.rs`
 (todos os casos fora dos principais, nas 4 posições da camada de cima).
+
+**Peças que a foto esconde** (regra `foto-comparar-pecas-deduzidas`, na figura `cruz-permutacao`). Na Cruz L3, as peças
+visíveis e a paridade determinam as arestas de trás: elas entram na comparação (Vizinhas ou Opostas, nunca as duas), na
+figura e no simulador (`ReadingUi::told`). Teste: `tests/cruz_l3.rs`. No F2L isso não basta: há cubos legais diferentes,
+com casos diferentes, que dão exatamente a mesma foto: com a foto toda lida, só aí a leitura lista mais de um caso. O título
+da lista é "Verificar Aresta" (`foto-titulo-verificar-aresta`): no F2L os casos diferem sempre na aresta (12 pares por método
+CFOP; a quina mostra ao menos 2 adesivos e é sempre identificada).
+Teste: `tests/duvida.rs`.
 
 ## PDFs das metodologias
 

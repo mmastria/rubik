@@ -408,7 +408,7 @@ fn photo_chain_of_main_algorithms() {
         let r = a.response_value();
         let msg = r["vm"]["reading"]["msg"].as_str().unwrap_or("").to_string();
         assert!(!msg.contains(&format!(" {case},")) && !msg.contains(&format!("caso {case}")), "{case}: names a case left out: {msg}");
-        assert!(r["vm"]["reading"]["groupTitle"].is_string(), "{case}: no chain: {msg}");
+        assert!(r["vm"]["reading"]["rows"][0]["step"].is_u64(), "{case}: no answer by looks: {msg}");
         a.update(Msg::ReadingChain);
         let r = go(&mut a, Msg::Play);
         let titles: Vec<String> = r["vm"]["sim"]["segs"].as_array().unwrap().iter().filter_map(|s| s["title"].as_str().map(String::from)).collect();
@@ -768,7 +768,7 @@ fn two_looks_cards_mark_what_must_be_respected() {
     let mut a = app();
     let r = go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: None });
     let marks = |it: &Value| it["fig"]["cells"].as_array().unwrap().iter().filter(|c| c["mark"].is_string()).count();
-    for (pane, band, n) in [("OLL", "Two Looks 1 - Cruz", 5), ("PLL", "Two Looks 1 - Cantos", 17), ("OLL", "Two Looks 2 - Cantos", 0), ("PLL", "Two Looks 2 - Meios", 0)] {
+    for (pane, band, n) in [("OLL", "Two Looks - Cruz", 5), ("PLL", "Two Looks - Cantos", 17), ("OLL", "Two Looks - Cantos", 0), ("PLL", "Two Looks - Meios", 0)] {
         let items = r["vm"]["lists"]["panes"].as_array().unwrap().iter().find(|p| p["stage"] == pane).unwrap()["items"].as_array().unwrap();
         let from = items.iter().position(|x| x["band"] == band).unwrap() + 1;
         let cards: Vec<&Value> = items[from..].iter().take_while(|x| x.get("band").is_none()).collect();
@@ -818,7 +818,7 @@ fn dot_card_lives_only_in_the_cross_look() {
     let mut a = app();
     let r = go(&mut a, Msg::Restore { method: Some("adelf".into()), tab: Some("OLL".into()), speed: None, main: None });
     let items = r["vm"]["lists"]["panes"].as_array().unwrap().iter().find(|p| p["stage"] == "OLL").unwrap()["items"].as_array().unwrap().clone();
-    let from = items.iter().position(|x| x["band"] == "Two Looks 1 - Cruz").unwrap() + 1;
+    let from = items.iter().position(|x| x["band"] == "Two Looks - Cruz").unwrap() + 1;
     let titles: Vec<&str> = items[from..].iter().take_while(|x| x.get("band").is_none()).map(|x| x["title"].as_str().unwrap()).collect();
     assert_eq!(titles, vec!["OLL 45", "OLL 44", "Ponto"]);
     let dot = items.iter().find(|x| x["title"] == "Ponto").unwrap();
@@ -842,10 +842,10 @@ fn dot_card_lives_only_in_the_cross_look() {
     assert_eq!(up, vec!["Y"; 9]);
 }
 
-/// 'foto-sequencia-mostrar-giros': the listed sequence says the turns made before / after each algorithm; doing exactly
+/// 'foto-olhares-mostrar-giros': the answer by looks says the turns made before / after each algorithm; doing exactly
 /// what is listed (turns + whole algorithms) from the photographed cube solves the stage
 #[test]
-fn photo_sequence_lists_the_turns() {
+fn photo_looks_list_the_turns() {
     use rubik_core::algtext::flat_moves;
     use rubik_core::cube::{apply_tok, skey, start_state, State};
     use rubik_core::cube::vis; use rubik_core::motor::reading::Reading;

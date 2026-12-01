@@ -45,6 +45,7 @@ impl Reading {
     pub fn get(&self, k: &str) -> Option<char> { self.grid.get(k).copied().flatten() }
 }
 
+const HIDDEN: &str = "foto-comparar-pecas-deduzidas";
 /// what the rules of a stage say about the photo (None = no stage)
 pub struct StageRules<'a> { pub rules: &'a Rules, pub stage: Option<&'a str> }
 impl StageRules<'_> {
@@ -57,14 +58,20 @@ impl StageRules<'_> {
     pub fn slot_pair(&self) -> bool { self.has("foto-reconhecer-par-do-slot") }
     /// the stage assumes the lower layers solved
     pub fn lower_layers(&self) -> bool { self.has("foto-camadas-de-baixo-resolvidas") }
-    /// a photo answered by a sequence of algorithms lists the turns between them
-    pub fn sequence_turns(&self) -> bool { self.has("foto-sequencia-mostrar-giros") }
-    /// each picture of a sequence has the colours of the cube when its algorithm starts
-    pub fn sequence_colours(&self) -> bool { self.has("foto-sequencia-figura-do-cubo") }
-    /// a composite card may be a step of a sequence
-    pub fn sequence_composites(&self) -> bool { self.has("foto-sequencia-usar-compostos") }
+    /// a photo is answered look by look, each algorithm under the name of its look (only the main cases in use)
+    pub fn by_looks(&self) -> bool { self.has("foto-responder-por-olhares") }
+    /// a photo answered look by look lists the turns between the algorithms
+    pub fn looks_turns(&self) -> bool { self.has("foto-olhares-mostrar-giros") }
+    /// the picture of each look has the colours of the cube when its algorithm starts
+    pub fn looks_colours(&self) -> bool { self.has("foto-olhares-figura-do-cubo") }
+    /// a composite card may answer a look
+    pub fn looks_composites(&self) -> bool { self.has("foto-olhares-usar-compostos") }
     /// the small picture beside an algorithm of the reading hatches what does not have to be observed
     pub fn thumb_hatched(&self) -> bool { self.has("foto-miniatura-hachurar-o-que-nao-importa") }
+    /// the hidden stickers the rest of the cube tells count too (some case compares them)
+    pub fn compares_hidden(&self, cases: &[Case]) -> bool { self.has(HIDDEN) || cases.iter().any(|c| c.rules.iter().any(|r| r == HIDDEN)) }
+    /// a list of cases (only one is right) says that the edge is what there is to check
+    pub fn check_edge(&self) -> bool { self.has("foto-titulo-verificar-aresta") }
     /// without a stage the photo goes straight to the free simulator
     pub fn free_simulator(&self) -> bool { self.has("foto-sem-etapa-para-simulador") }
     /// the photo can recognise cases here: by the stage's own rules or by the rules of any of its cases (`case_rules`)
@@ -504,7 +511,7 @@ pub fn free_from_reading(rd: &Reading, sch: &Scheme) -> (State, usize) {
 // ---------- recognition of the stage's case ----------
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Match { pub idx: usize, pub name: String, pub mm: usize, pub k: usize, pub n: usize, pub st: Vec<String> }
-pub enum Recog { Free, Error(String), Matches { list: Vec<Match>, total: usize } }
+pub enum Recog { Free, Error(String), Matches { list: Vec<Match> } }
 
 
 fn case_list(c: &Case, perm: bool, sch: &Scheme) -> Vec<(V3, V3, char)> {
@@ -525,7 +532,9 @@ fn flat_cells(d: &crate::data::Flat) -> Vec<(V3, V3, char)> {
     out
 }
 
-fn pll_states(c: &Case, sch: &Scheme) -> Vec<(Vec<(String, char)>, Vec<String>)> {
+/// the positions of a permutation case (turns before and after): the side colours on the stickers `seen`, without the
+/// corners' ones when the picture leaves the corners out
+fn pll_states(c: &Case, corners: bool, seen_keys: &HashSet<String>, sch: &Scheme) -> Vec<(Vec<(String, char)>, Vec<String>)> {
     let e: HashMap<String, char> = case_list(c, true, sch).into_iter().map(|(p, n, v)| (skey(p, n), v)).collect();
     let face_n: [V3; 4] = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];
     let home4: Vec<char> = face_n.iter().map(|n| sch.colour_of(*n)).collect();
@@ -537,9 +546,8 @@ fn pll_states(c: &Case, sch: &Scheme) -> Vec<(Vec<(String, char)>, Vec<String>)>
         let a = e.get(&skey(corner_p[j], face_n[j])).copied(); let b = e.get(&skey(corner_p[j], face_n[(j + 1) % 4])).copied();
         let h = (0..4).find(|k| Some(home4[*k]) == a && Some(home4[(k + 1) % 4]) == b);
         let he = e.get(&skey(edge_p[j], face_n[j])).and_then(|x| home4.iter().position(|y| y == x));
-        match (h, he) { (Some(h), Some(he)) => { cp[h] = j; ep[he] = j; }, _ => ok = false }
+        match (if corners { h } else { Some(j) }, he) { (Some(h), Some(he)) => { cp[h] = j; ep[he] = j; }, _ => ok = false }
     }
-    let visk: HashSet<String> = vis().iter().map(|(p, n)| skey(*p, *n)).collect();
     let up: Vec<String> = vis().iter().filter(|(_, n)| n[1] == 1).map(|(p, n)| skey(*p, *n)).collect();
     let mut out = vec![]; let mut seen = HashSet::new();
     if ok { for a in 0..4 { for b in 0..4 {
@@ -547,9 +555,10 @@ fn pll_states(c: &Case, sch: &Scheme) -> Vec<(Vec<(String, char)>, Vec<String>)>
         let mut set = |k: String, v: char| { if let Some(x) = st.iter_mut().find(|x| x.0 == k) { x.1 = v; } else { st.push((k, v)); } };
         for h in 0..4 {
             let j = (cp[(h + b) % 4] + a) % 4; let je = (ep[(h + b) % 4] + a) % 4;
-            set(skey(corner_p[j], face_n[j]), home4[h]); set(skey(corner_p[j], face_n[(j + 1) % 4]), home4[(h + 1) % 4]); set(skey(edge_p[je], face_n[je]), home4[h]);
+            if corners { set(skey(corner_p[j], face_n[j]), home4[h]); set(skey(corner_p[j], face_n[(j + 1) % 4]), home4[(h + 1) % 4]); }
+            set(skey(edge_p[je], face_n[je]), home4[h]);
         }
-        let v: Vec<(String, char)> = st.into_iter().filter(|(k, _)| visk.contains(k)).collect();
+        let v: Vec<(String, char)> = st.into_iter().filter(|(k, _)| seen_keys.contains(k)).collect();
         let mut sig: Vec<String> = v.iter().map(|(k, c)| format!("{k}={c}")).collect(); sig.sort();
         if !seen.insert(sig.join(",")) { continue; }
         let mut stk = up.clone(); stk.extend(v.iter().map(|x| x.0.clone()));
@@ -624,7 +633,13 @@ pub fn recognize(rd: &Reading, sr: &StageRules, cases: &[Case], sch: &Scheme, tx
                 if n[1] == 1 { if sr.has("foto-topo-todo-na-cor-de-cima") { low_n += 1; if ph != Some(sch.s[0]) { low += 1; } } }
                 else if p[1] < 1 && sr.has("foto-camadas-de-baixo-resolvidas") { low_n += 1; if ph != Some(sch.colour_of(n)) { low += 1; } }
             }
-            for (i, (v, st)) in pll_states(c, sch).into_iter().enumerate() {
+            // a picture that leaves the corners out says itself what the top must show
+            let corners = !has_c(c, "foto-cantos-nao-contam");
+            if !corners { for (p, n, e) in case_list(c, false, sch) { if n[1] == 1 && e != 'g' { low_n += 1; if gg(&skey(p, n)) != Some(e) { low += 1; } } } }
+            // the stickers compared: the visible ones and, where the case says so, the hidden ones the reading brings
+            let mut seen: HashSet<String> = vis().iter().map(|(p, n)| skey(*p, *n)).collect();
+            if has_c(c, HIDDEN) { seen.extend(grid.iter().filter(|(_, v)| v.is_some()).map(|(k, _)| k.clone())); }
+            for (i, (v, st)) in pll_states(c, corners, &seen, sch).into_iter().enumerate() {
                 let mut mm = low; let cnt = low_n + v.len();
                 for (k, col) in &v { if gg(k) != Some(*col) { mm += 1; } }
                 if best.as_ref().map(|b| mm < b.0).unwrap_or(true) { best = Some((mm, i, cnt, Some(st))); }
@@ -655,9 +670,8 @@ pub fn recognize(rd: &Reading, sr: &StageRules, cases: &[Case], sch: &Scheme, tx
     res.sort_by(|a, b| a.mm.cmp(&b.mm).then(b.n.cmp(&a.n)).then(cases[a.idx].o.cmp(&cases[b.idx].o)).then(a.idx.cmp(&b.idx)));
     let exact: Vec<Match> = res.into_iter().filter(|r| r.mm == 0).collect();
     if exact.is_empty() { return Recog::Error(tx("erro_nenhum_caso", &[("cima", nm(top)), ("esq", nm(cl)), ("dir", nm(cr)), ("etapa", key.to_string())])); }
-    let total = exact.len();
-    let lim = if sr.has("foto-mostrar-ate-40-casos") { 40 } else { total };
-    Recog::Matches { list: exact.into_iter().take(lim).collect(), total }
+    let lim = if sr.has("foto-mostrar-ate-40-casos") { 40 } else { exact.len() };
+    Recog::Matches { list: exact.into_iter().take(lim).collect() }
 }
 
 /// the flat picture as the photographed cube: top-layer turns and the shift of the side colours that match the photo best;
@@ -676,6 +690,9 @@ pub fn best_view(d: &Diagram, rd: &Reading, turns: usize, shifts: usize, sch: &S
         for (i, row) in r.up.iter().enumerate() { for (j, v) in row.iter().enumerate() { cells.push((skey([j as i8 - 1, 1, i as i8 - 1], [0, 1, 0]), ch(v))); } }
         for (j, v) in r.front.iter().enumerate() { cells.push((skey([j as i8 - 1, 1, 1], [0, 0, 1]), ch(v))); }
         for (i, v) in r.right.iter().enumerate() { cells.push((skey([1, 1, i as i8 - 1], [1, 0, 0]), ch(v))); }
+        // the back and the left only count when the reading brings them (hidden in the photo, told by the rest of the cube)
+        for (j, v) in r.back.iter().enumerate() { cells.push((skey([j as i8 - 1, 1, -1], [0, 0, -1]), ch(v))); }
+        for (i, v) in r.left.iter().enumerate() { cells.push((skey([-1, 1, i as i8 - 1], [-1, 0, 0]), ch(v))); }
         for sh in 0..shifts {
             let fnc = |v: char| match sides.iter().position(|x| *x == v) { Some(q) => role(sides[(q + sh) % 4]), None => v };
             let mm = cells.iter().filter(|(k, v)| "YWROGB".contains(*v) && rd.get(k).map(|ph| fnc(*v) != ph).unwrap_or(false)).count();

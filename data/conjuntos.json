@@ -22,9 +22,10 @@
   "simulador-toque-lateral-passo",
   "simulador-toque-no-passo",
   "lupa-no-estado-atual",
-  "foto-sequencia-mostrar-giros",
-  "foto-sequencia-figura-do-cubo",
-  "foto-miniatura-hachurar-o-que-nao-importa"
+  "foto-olhares-mostrar-giros",
+  "foto-olhares-figura-do-cubo",
+  "foto-miniatura-hachurar-o-que-nao-importa",
+  "foto-titulo-verificar-aresta"
  ],
  "casos_referencia": "cfopstd",
  "esquema": {
@@ -459,8 +460,9 @@
     }
    ],
    "rules": [
-    "foto-reconhecer-orientacao",
-    "foto-cantos-nao-contam"
+    "foto-reconhecer-permutacao",
+    "foto-cantos-nao-contam",
+    "foto-comparar-pecas-deduzidas"
    ]
   },
   "quinas-permutacao": {
@@ -541,8 +543,7 @@
    "leitura_titulo_etapa": "Leitura · {etapa}",
    "cancelar": "Cancelar",
    "voltar": "Voltar",
-   "alternativas": "Alternativas",
-   "sequencia": "Sequência",
+   "verificar_aresta": "Verificar Aresta",
    "ajustes": "Ajustes",
    "grupo_abrir_fechar": "Abrir ou fechar o grupo",
    "grupos_abrir_todos": "Abrir todos os grupos",
@@ -550,7 +551,6 @@
    "etapa_so_principais": "Só este grupo vale nas soluções desta etapa",
    "selecionar": "Selecionar",
    "confirmar": "Confirmar",
-   "casos_possiveis": "{n} casos possíveis, do mais provável ao menos provável. Toque num para ver as peças usadas.",
    "aviso_parecido": "Parecido com: ",
    "aviso_mostrando": " (mostrando {m})",
    "aviso_reconhecido": "Reconhecido: ",
@@ -771,9 +771,10 @@
    "OLL": {
     "rules": [
      "solucao-por-olhares",
+     "foto-responder-por-olhares",
      "lista-marcar-o-que-observar",
       "lista-casos-compostos",
-     "foto-sequencia-usar-compostos",
+     "foto-olhares-usar-compostos",
      "vista-planificada",
      "girar-u-na-figura",
      "abrir-pela-face-de-cima",
@@ -858,7 +859,7 @@
      {
       "respeitar": [{"posicoes": [[0, 1, 0], [0, 1, -1], [-1, 1, 0], [1, 1, 0], [0, 1, 1]], "cor": ["Y"]}],
       "compostos": [{"nome": "Ponto", "passos": ["45", "U2", "44"]}],
-      "nome": "Two Looks 1 - Cruz",
+      "nome": "Two Looks - Cruz",
       "objetivo": "eoll",
       "ids": [
        "45",
@@ -866,7 +867,7 @@
       ]
      },
      {
-      "nome": "Two Looks 2 - Cantos",
+      "nome": "Two Looks - Cantos",
       "ids": [
        "21",
        "22",
@@ -1012,6 +1013,7 @@
    "PLL": {
     "rules": [
      "solucao-por-olhares",
+     "foto-responder-por-olhares",
      "lista-marcar-o-que-observar",
      "vista-planificada",
      "girar-u-na-figura",
@@ -1039,7 +1041,7 @@
     "grupos_principais": [
      {
       "respeitar": [{"face": "U"}, {"posicoes": [[-1, 1, -1], [1, 1, -1], [-1, 1, 1], [1, 1, 1]]}],
-      "nome": "Two Looks 1 - Cantos",
+      "nome": "Two Looks - Cantos",
       "objetivo": "cpll",
       "ids": [
        "Aa",
@@ -1047,7 +1049,7 @@
       ]
      },
      {
-      "nome": "Two Looks 2 - Meios",
+      "nome": "Two Looks - Meios",
       "ids": [
        "Ua",
        "Ub",

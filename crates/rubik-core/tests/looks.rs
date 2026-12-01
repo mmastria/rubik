@@ -26,11 +26,11 @@ fn start(a: &App, st: &Stage, i: usize, turn: &str) -> State {
     if turn.is_empty() { s } else { apply_tok(&s, turn) }
 }
 fn words(v: &Value) -> Vec<String> { v.as_str().unwrap_or("").split_whitespace().map(String::from).collect() }
-/// the rows of the sequence; None when the photo is answered by a case of its own
-fn sequence(a: &mut App) -> Option<Vec<Value>> {
+/// the rows of an answer look by look; None when the photo is answered by a case of its own (or not at all)
+fn by_looks(a: &mut App) -> Option<Vec<Value>> {
     let r = a.response_value();
-    if r["vm"]["reading"]["groupTitle"] != a.data.tx("sequencia", &[]) { return None; }
-    Some(r["vm"]["reading"]["rows"].as_array().unwrap().clone())
+    assert!(r["vm"]["reading"]["groupTitle"].is_null() || r["vm"]["reading"]["rows"][0]["step"].is_null(), "a title over the looks");
+    r["vm"]["reading"]["rows"].as_array().filter(|l| l.iter().any(|x| x["step"].is_u64())).cloned()
 }
 fn idx(row: &Value) -> usize { row["i"].as_u64().unwrap() as usize }
 fn names(st: &Stage, rows: &[Value]) -> Vec<String> { rows.iter().map(|r| st.card(idx(r)).unwrap().t.clone()).collect() }
@@ -62,7 +62,7 @@ fn the_photo_with_an_l_and_one_corner() {
         rd.grid.insert(skey([1, 1 - j, 1 - i], [1, 0, 0]), at(right));
     }}
     a.show_reading(rd);
-    let rows = sequence(&mut a).expect("a sequence");
+    let rows = by_looks(&mut a).expect("an answer by looks");
     let n = names(&st, &rows);
     eprintln!("{n:?} {:?}", rows.iter().map(|r| r["before"].clone()).collect::<Vec<_>>());
     assert_eq!(n.len(), 2, "{n:?}");
@@ -83,7 +83,7 @@ fn looks_come_in_order_and_match_the_cube() {
             for turn in TURNS {
                 let mut s = start(&a, &st, i, turn);
                 a.show_reading(see(&s));
-                let Some(rows) = sequence(&mut a) else { continue };
+                let Some(rows) = by_looks(&mut a) else { continue };
                 seen += 1;
                 let n = names(&st, &rows);
                 let who = format!("{tab} {} {turn}: {n:?}", st.cases[i].t);
@@ -96,6 +96,7 @@ fn looks_come_in_order_and_match_the_cube() {
                 for (k, row) in rows.iter().enumerate() {
                     for t in words(&row["before"]) { s = apply_tok(&s, &t); }
                     let c = st.card(idx(row)).unwrap();
+                    if row["title"] != c.gp.as_ref().unwrap().1.as_str() { bad.push(format!("title {who} step {k}: {}", row["title"])); }
                     for ((p, nn), cell) in cells().iter().zip(row["fig"]["cells"].as_array().unwrap()) {
                         let got = s.iter().find(|q| q.p == *p && q.n == *nn).unwrap().c;
                         let (fill, grey) = (cell["fill"].as_str().unwrap(), a.data.colours["g"].as_str());
@@ -114,30 +115,52 @@ fn looks_come_in_order_and_match_the_cube() {
     assert!(bad.is_empty(), "{} failures:\n{}", bad.len(), bad.join("\n"));
 }
 
-/// a stage whose main cases are one group without looks (ZZ): as few algorithms as possible whatever the turn of the top
-/// layer, all of them listed, and the stage solved
+/// a stage without looks (ZZ) never chains algorithms to answer a photo: a main case, or none. Algs still solves it, with as
+/// few algorithms as possible whatever the turn of the top layer
 #[test]
-fn main_groups_without_looks_use_the_fewest_algorithms() {
-    let mut bad: Vec<String> = vec![];
+fn without_looks_the_photo_never_chains() {
+    use rubik_core::data::Rules;
+    use rubik_core::motor::method::solve_by_method;
     for tab in ["OCLL", "PLL"] {
         let (mut a, st) = open("zz", tab);
+        let m = a.data.methods[a.method].main_only();
+        let rules = Rules::for_method(&a.data, &m);
         for i in 0..st.cases.len() {
             let mut counts = vec![];
             for turn in TURNS {
-                let mut s = start(&a, &st, i, turn);
+                let s = start(&a, &st, i, turn);
                 a.show_reading(see(&s));
-                let Some(rows) = sequence(&mut a) else { continue };
-                let n = names(&st, &rows);
-                counts.push(n.len());
-                for row in &rows {
-                    for t in words(&row["before"]).into_iter().chain(flat_moves(&st.cases[idx(row)].g)).chain(words(&row["after"])) { s = apply_tok(&s, &t); }
-                }
-                if rows.is_empty() || !solved(&s, tab) { bad.push(format!("unsolved {tab} {} {turn}: {n:?}", st.cases[i].t)); }
+                let who = format!("{tab} {} {turn}", st.cases[i].t);
+                let v = a.response_value();
+                let rd = &v["vm"]["reading"];
+                assert!(rd["rows"].as_array().map(|l| l.len() == 1 && l[0]["step"].is_null() && l[0]["title"].is_null()).unwrap_or(rd["msg"].is_string()), "{who}: {rd}");
+                let segs = solve_by_method(&a.scheme, &s, &m, &rules, &|k| a.data.tx(k, &[]), None).unwrap();
+                counts.push(segs.iter().filter(|g| g.title.starts_with(&format!("{tab} /"))).count());
             }
-            if counts.windows(2).any(|w| w[0] != w[1]) { bad.push(format!("count {tab} {}: {counts:?}", st.cases[i].t)); }
+            assert!(counts[0] > 0 && counts.windows(2).all(|w| w[0] == w[1]), "{tab} {}: {counts:?}", st.cases[i].t);
         }
     }
-    assert!(bad.is_empty(), "{} failures:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// each look is listed under the name of its main group, also when one case answers the photo; never with every case in use
+#[test]
+fn each_look_has_its_title() {
+    let (mut a, st) = open("adelf", "OLL");
+    let at = |t: &str| st.cases.iter().position(|c| c.t == t).unwrap();
+    let titles = |a: &mut App, i: usize| {
+        let s = start(a, &st, i, "");
+        a.show_reading(see(&s));
+        a.response_value()["vm"]["reading"]["rows"].as_array().unwrap().iter().map(|r| r["title"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(titles(&mut a, at("OLL 33")), ["Two Looks - Cruz", "Two Looks - Cantos"]);
+    assert_eq!(titles(&mut a, at("OLL 27")), ["Two Looks - Cantos"]);
+    a.update(Msg::StageMain { stage: "OLL".into() });
+    assert_eq!(titles(&mut a, at("OLL 27")), [""]);
+    let (mut a, st) = open("adelf", "PLL");
+    let s = start(&a, &st, st.cases.iter().position(|c| c.t == "V").unwrap(), "");
+    a.show_reading(see(&s));
+    let t: Vec<Value> = by_looks(&mut a).unwrap().iter().map(|r| r["title"].clone()).collect();
+    assert_eq!(t, ["Two Looks - Cantos", "Two Looks - Meios"]);
 }
 
 /// the dot is answered by its card ("Ponto"), with its hatched picture; opened, it plays the card's algorithm
@@ -146,7 +169,7 @@ fn the_dot_is_answered_by_its_card() {
     let (mut a, st) = open("adelf", "OLL");
     let s = start(&a, &st, st.cases.iter().position(|c| c.t == "OLL 1").unwrap(), "");
     a.show_reading(see(&s));
-    let rows = sequence(&mut a).expect("a sequence");
+    let rows = by_looks(&mut a).expect("an answer by looks");
     assert_eq!(names(&st, &rows)[0], "Ponto");
     let i = idx(&rows[0]);
     assert!(i >= st.cases.len());
@@ -189,22 +212,21 @@ fn a_turn_alone_needs_no_algorithm() {
     }
 }
 
-/// a step of the sequence opens in the simulator as the list shows it: same colours on every sticker of its picture, the
-/// same centres as the photo, held in place (no opening turn); a repeated algorithm opens the step that was touched
+/// a step opens in the simulator as the list shows it: same colours on every sticker of its picture, the same centres as
+/// the photo, held in place (no opening turn)
 #[test]
 fn a_step_opens_as_the_list_shows_it() {
     let mut bad: Vec<String> = vec![];
-    let (mut opened, mut repeated) = (0, 0);
-    for (method, tab) in [("adelf", "OLL"), ("adelf", "PLL"), ("zz", "OCLL"), ("zz", "PLL")] {
+    let mut opened = 0;
+    for (method, tab) in [("adelf", "OLL"), ("adelf", "PLL")] {
         let (mut a, st) = open(method, tab);
         for i in 0..st.cases.len() { for (turn, view) in TURNS.iter().zip(["", "y", "y2", "y'"]) {
             // the cube held in other ways too: other centres in front
             let mut s = start(&a, &st, i, turn);
             if !view.is_empty() { s = apply_tok(&s, view); }
             a.show_reading(see(&s));
-            let Some(rows) = sequence(&mut a) else { continue };
+            let Some(rows) = by_looks(&mut a) else { continue };
             let n = names(&st, &rows);
-            if (1..n.len()).any(|k| n[..k].contains(&n[k])) { repeated += 1; }
             for (k, row) in rows.iter().enumerate() {
                 let who = format!("{method} {tab} {} {turn} {view}: {n:?} step {k}", st.cases[i].t);
                 a.show_reading(see(&s));
@@ -226,7 +248,6 @@ fn a_step_opens_as_the_list_shows_it() {
             }
         }}
     }
-    assert!(opened > 0 && repeated > 0);
-    eprintln!("{opened} steps opened, {repeated} sequences repeat an algorithm");
+    assert!(opened > 0);
     assert!(bad.is_empty(), "{} failures:\n{}", bad.len(), bad.join("\n"));
 }
