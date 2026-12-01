@@ -293,6 +293,10 @@ for sid in sorted(SETS, key=lambda k: SETS[k]["ordem"]):
             c["g"] = [list(r) for r in cols.columnize([(k, g, n) for k, g, n in c["g"]])]
         algs[st] = {"rules": chk(m["etapas"][st].get("rules", []), f"{sid}.{st}"), "objetivo": m["etapas"][st].get("objetivo"), "casos": cases}
         if extras: algs[st]["compostos"] = extras
+        gp = stage_cfg(sid, st)[0].get("grupos_principais", []) if "mesmo-que" not in m["etapas"][st].get("fonte", {}) else []
+        if any("objetivo" in gr for gr in gp):                          # olhares: the objective of each look (main group), in order; the last one finishes the stage
+            assert all("objetivo" in gr for gr in gp[:-1]) and "objetivo" not in gp[-1], f"{sid}.{st}: todo olhar, menos o último, precisa de objetivo"
+            algs[st]["olhares"] = [gr.get("objetivo", m["etapas"][st]["objetivo"]) for gr in gp]
     out[sid] = {"nome": m["nome"], "abrev": m.get("abrev", m["nome"]), "ordem": m["ordem"], "padrao": m["padrao"], "parcial": m.get("parcial", False), "origem": m["origem"],
                 "rules": chk(m.get("rules", []), sid), "intuitivas": m.get("intuitivas", []), "algs": algs}
 # the same case has the same name in every method: a case whose picture is the one of a case of the default method's

@@ -116,7 +116,7 @@ Estado
 | Lista | `CardClick(etapa, caso, teclado)`, `CardGesture(etapa, caso, face, dx, dy)`, `CardColours(etapa, caso)` |
 | Simulador | `Play`, `Line`, `Rewind`, `Repeat`, `Restart`, `Speed(x)`, `Seek(k)`, `Edge(direita)`, `SimColours` |
 | Simulador livre | `FreeCircles`, `FreeSticker(chave)`, `FreeColour(chave, cor\|nada)`, `FreeFind`, `FreeSolve`, `FreeAlgs`, `FreeScramble(semente)` |
-| Foto | `CamOpen` (abre/fecha), `CamLive(ok)`, `PhotoImage(retângulo)`, `ReadingTap(x, y)`, `ReadingColour(cor)`, `ReadingChoose(caso)`, `ReadingOpen(caso)`, `ReadingToSimulator` |
+| Foto | `CamOpen` (abre/fecha), `CamLive(ok)`, `PhotoImage(retângulo)`, `ReadingTap(x, y)`, `ReadingColour(cor)`, `ReadingChoose(caso)`, `ReadingOpen(caso, passo?)`, `ReadingToSimulator` |
 | Retornos de efeitos | `AnimDone(id)`, `TimerDone(id)` |
 
 ## Efeitos
@@ -180,6 +180,19 @@ Configuração (padrão: ligada, guardada no navegador): nas etapas que marcam c
 valem nas listas, na leitura por foto (uma foto de outro caso diz qual é e como vê-lo) e no Algs (`Method::main_only`).
 Para o Algs resolver com poucos algoritmos, a busca vai a sequências de até 3 algoritmos e, no F2L com só as inserções
 básicas, resolve um slot por vez como o F2L intuitivo (`motor/method.rs: search_f2l_slots`). Os PDFs continuam com todos os casos.
+
+**Um olhar por vez** (regra `solucao-por-olhares`: OLL e PLL do Adel, OCLL e PLL do ZZ). A busca gulosa (`search_stage`)
+escolhe o algoritmo que mais avança na hora e mistura os olhares (cantos antes da cruz, depois dois algoritmos de cruz
+para consertar). Nessas etapas vale `search_looks`: cada grupo principal é um olhar, na ordem, só com os seus algoritmos,
+até cumprir o `objetivo` do grupo em `conjuntos.json` (`eoll` = meios orientados, `cpll` = cantos permutados, em qualquer
+giro da camada de cima; no `data.json`, campo `olhares`); o último cumpre o objetivo da etapa. Em cada olhar: menos
+algoritmos, depois menos movimentos. Sem olhares, ou com todos os casos em uso, a etapa é um olhar só. O giro final da
+camada de cima não usa algoritmo. Vale para a Sequência da foto e para o Algs. Na Sequência, a figura de cada passo tem
+as cores do cubo naquele momento (`foto-sequencia-figura-do-cubo`, `motor/reading.rs: step_view`), e o simulador aberto por ela começa
+nessa mesma posição: lista e simulador partem dos mesmos passos (`app.rs: sequence_steps`) e das cores da
+figura (`picture_reading`). O cartão composto
+(Ponto) é um passo da Sequência no lugar dos seus algoritmos (`foto-sequencia-usar-compostos`); o Algs não o usa. Testes: `tests/looks.rs`
+(todos os casos fora dos principais, nas 4 posições da camada de cima).
 
 ## PDFs das metodologias
 

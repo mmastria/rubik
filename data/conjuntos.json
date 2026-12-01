@@ -23,6 +23,7 @@
   "simulador-toque-no-passo",
   "lupa-no-estado-atual",
   "foto-sequencia-mostrar-giros",
+  "foto-sequencia-figura-do-cubo",
   "foto-miniatura-hachurar-o-que-nao-importa"
  ],
  "casos_referencia": "cfopstd",
@@ -769,8 +770,10 @@
    },
    "OLL": {
     "rules": [
+     "solucao-por-olhares",
      "lista-marcar-o-que-observar",
       "lista-casos-compostos",
+     "foto-sequencia-usar-compostos",
      "vista-planificada",
      "girar-u-na-figura",
      "abrir-pela-face-de-cima",
@@ -856,6 +859,7 @@
       "respeitar": [{"posicoes": [[0, 1, 0], [0, 1, -1], [-1, 1, 0], [1, 1, 0], [0, 1, 1]], "cor": ["Y"]}],
       "compostos": [{"nome": "Ponto", "passos": ["45", "U2", "44"]}],
       "nome": "Two Looks 1 - Cruz",
+      "objetivo": "eoll",
       "ids": [
        "45",
        "44"
@@ -1007,6 +1011,7 @@
    },
    "PLL": {
     "rules": [
+     "solucao-por-olhares",
      "lista-marcar-o-que-observar",
      "vista-planificada",
      "girar-u-na-figura",
@@ -1035,6 +1040,7 @@
      {
       "respeitar": [{"face": "U"}, {"posicoes": [[-1, 1, -1], [1, 1, -1], [-1, 1, 1], [1, 1, 1]]}],
       "nome": "Two Looks 1 - Cantos",
+      "objetivo": "cpll",
       "ids": [
        "Aa",
        "E"
@@ -1613,6 +1619,7 @@
   "etapas": {
    "OCLL": {
     "rules": [
+     "solucao-por-olhares",
      "vista-planificada",
      "girar-u-na-figura",
      "abrir-pela-face-de-cima",
@@ -1652,6 +1659,7 @@
    },
    "PLL": {
     "rules": [
+     "solucao-por-olhares",
      "vista-planificada",
      "girar-u-na-figura",
      "abrir-pela-face-de-cima",

@@ -336,7 +336,7 @@ fn photo_opens_case() {
     let row = rows.iter().find(|x| x["i"] == i as u64).expect("case listed");
     let r = go(&mut a, Msg::ReadingChoose { i, k: 0 });
     assert!(r["vm"]["reading"]["rings"].is_null());      // choosing a button no longer shows the case's pieces
-    a.update(Msg::ReadingOpen { i: row["i"].as_u64().unwrap() as usize });
+    a.update(Msg::ReadingOpen { i: row["i"].as_u64().unwrap() as usize, step: None });
     let r = a.response_value();
     assert!(r["vm"]["reading"].is_null());
     assert!(r["effects"].as_array().unwrap().iter().any(|e| e["e"] == "ScrollCard"));
@@ -865,7 +865,7 @@ fn photo_sequence_lists_the_turns() {
             let i = row["i"].as_u64().unwrap() as usize;
             let (before, after) = (words(&row["before"]), words(&row["after"]));
             turns_seen += before.len() + after.len();
-            for t in before.iter().cloned().chain(flat_moves(&st.cases[i].g)).chain(after) { s = apply_tok(&s, &t); }
+            for t in before.iter().cloned().chain(flat_moves(&st.card(i).unwrap().g)).chain(after) { s = apply_tok(&s, &t); }
         }
         let mut by = std::collections::HashMap::new();
         for q in &s {
@@ -894,7 +894,7 @@ fn reading_thumbnail_hatches_what_does_not_matter() {
         a.show_reading(rd);
         let r = a.response_value();
         for row in r["vm"]["reading"]["rows"].as_array().unwrap() {
-            let case = &st.cases[row["i"].as_u64().unwrap() as usize];
+            let case = st.card(row["i"].as_u64().unwrap() as usize).unwrap();
             let Some(obs) = &case.obs else { continue };
             let cells = row["fig"]["cells"].as_array().unwrap();
             let seen: Vec<&String> = obs.up.iter().flatten().chain(&obs.back).chain(&obs.front).chain(&obs.left).chain(&obs.right).collect();

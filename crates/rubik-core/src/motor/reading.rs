@@ -59,6 +59,10 @@ impl StageRules<'_> {
     pub fn lower_layers(&self) -> bool { self.has("foto-camadas-de-baixo-resolvidas") }
     /// a photo answered by a sequence of algorithms lists the turns between them
     pub fn sequence_turns(&self) -> bool { self.has("foto-sequencia-mostrar-giros") }
+    /// each picture of a sequence has the colours of the cube when its algorithm starts
+    pub fn sequence_colours(&self) -> bool { self.has("foto-sequencia-figura-do-cubo") }
+    /// a composite card may be a step of a sequence
+    pub fn sequence_composites(&self) -> bool { self.has("foto-sequencia-usar-compostos") }
     /// the small picture beside an algorithm of the reading hatches what does not have to be observed
     pub fn thumb_hatched(&self) -> bool { self.has("foto-miniatura-hachurar-o-que-nao-importa") }
     /// without a stage the photo goes straight to the free simulator
@@ -504,10 +508,15 @@ pub enum Recog { Free, Error(String), Matches { list: Vec<Match>, total: usize }
 
 
 fn case_list(c: &Case, perm: bool, sch: &Scheme) -> Vec<(V3, V3, char)> {
+    let Diagram::Flat(d) = &c.d else { return vec![] };
+    flat_cells(d).into_iter().map(|(p, n, v)| (p, n, if perm && v == 'g' { sch.colour_of(n) } else { v })).collect()
+}
+
+/// the cells of a flat picture (or of its mask): position, side and code
+fn flat_cells(d: &crate::data::Flat) -> Vec<(V3, V3, char)> {
     let mut out = vec![];
-    let Diagram::Flat(d) = &c.d else { return out };
     let ch = |v: &String| v.chars().next().unwrap_or('g');
-    let mut put = |p: V3, n: V3, v: char| out.push((p, n, if perm && v == 'g' { sch.colour_of(n) } else { v }));
+    let mut put = |p: V3, n: V3, v: char| out.push((p, n, v));
     for (r, row) in d.up.iter().enumerate() { for (i, v) in row.iter().enumerate() { put([i as i8 - 1, 1, r as i8 - 1], [0, 1, 0], ch(v)); } }
     for (i, v) in d.back.iter().enumerate() { put([i as i8 - 1, 1, -1], [0, 0, -1], ch(v)); }
     for (i, v) in d.front.iter().enumerate() { put([i as i8 - 1, 1, 1], [0, 0, 1], ch(v)); }
@@ -652,23 +661,22 @@ pub fn recognize(rd: &Reading, sr: &StageRules, cases: &[Case], sch: &Scheme, tx
 }
 
 /// the flat picture as the photographed cube: top-layer turns and the shift of the side colours that match the photo best;
-/// returns (turns, shift, bars [B F L R]) — the picture's codes are mapped with `map_code`
-pub fn best_view(d: &Diagram, rd: &Reading, quick: bool, sch: &Scheme) -> Option<(usize, usize, [char; 4], [char; 4])> {
+/// returns (turns, shift, bars [B F L R], the letters of the sides F R B L under this view); `turns` / `shifts`: how many to try (1 or 4)
+pub fn best_view(d: &Diagram, rd: &Reading, turns: usize, shifts: usize, sch: &Scheme) -> Option<(usize, usize, [char; 4], [char; 4])> {
     let Diagram::Flat(f) = d else { return None };
     let cl = rd.get(&skey([0, 0, 1], [0, 0, 1]))?; let cr = rd.get(&skey([1, 0, 0], [1, 0, 0]))?;
     let bars = [sch.opp(cl), cl, sch.opp(cr), cr];                   // B F L R
     let sides = [sch.s[2], sch.s[4], sch.s[3], sch.s[5]];             // F R B L
     let role = |c: char| match sides.iter().position(|x| *x == c) { Some(0) => bars[1], Some(1) => bars[3], Some(2) => bars[0], Some(3) => bars[2], _ => c };
     let mut best: Option<(usize, usize, usize)> = None;
-    let n = if quick { 1 } else { 4 };
-    for t in 0..n {
+    for t in 0..turns {
         let r = crate::cube::rot_flat(f, t);
         let ch = |v: &String| v.chars().next().unwrap_or('g');
         let mut cells: Vec<(String, char)> = vec![];
         for (i, row) in r.up.iter().enumerate() { for (j, v) in row.iter().enumerate() { cells.push((skey([j as i8 - 1, 1, i as i8 - 1], [0, 1, 0]), ch(v))); } }
         for (j, v) in r.front.iter().enumerate() { cells.push((skey([j as i8 - 1, 1, 1], [0, 0, 1]), ch(v))); }
         for (i, v) in r.right.iter().enumerate() { cells.push((skey([1, 1, i as i8 - 1], [1, 0, 0]), ch(v))); }
-        for sh in 0..n {
+        for sh in 0..shifts {
             let fnc = |v: char| match sides.iter().position(|x| *x == v) { Some(q) => role(sides[(q + sh) % 4]), None => v };
             let mm = cells.iter().filter(|(k, v)| "YWROGB".contains(*v) && rd.get(k).map(|ph| fnc(*v) != ph).unwrap_or(false)).count();
             if best.map(|b| mm < b.0).unwrap_or(true) { best = Some((mm, t, sh)); }
@@ -678,6 +686,28 @@ pub fn best_view(d: &Diagram, rd: &Reading, quick: bool, sch: &Scheme) -> Option
     // code -> letter under this view (for the picture's colours)
     let map4 = [0, 1, 2, 3].map(|q| role(sides[(q + sh) % 4]));
     Some((t, sh, bars, map4))
+}
+
+/// the same for a case about to be applied to the cube `st`, held as the picture shows it: only the side colours are
+/// looked for, and only by the stickers the case observes (all of them when it marks none)
+pub fn step_view(c: &Case, st: &State, sch: &Scheme) -> Option<([char; 4], [char; 4])> {
+    best_view(&c.d, &step_reading(c, st), 1, 4, sch).map(|(_, _, bars, map4)| (bars, map4))
+}
+
+/// what a step's picture shows (`d`, with the colours of its view) on the cube `st`: its coloured stickers and the centres.
+/// The simulator opened from a step goes by this, so that both always agree
+pub fn picture_reading(d: &Diagram, st: &State) -> Reading {
+    let mut grid: HashMap<String, Option<char>> = st.iter().filter(|s| s.p == s.n).map(|s| (skey(s.p, s.n), Some(s.c))).collect();
+    if let Diagram::Flat(f) = d { for (p, n, v) in flat_cells(f) { if LETTERS.contains(&v) { grid.insert(skey(p, n), Some(v)); } } }
+    Reading { grid, ..Default::default() }
+}
+
+/// the cube `st` as the case about to be applied to it reads it: the stickers it observes (all of them when it marks none)
+/// and the centres
+fn step_reading(c: &Case, st: &State) -> Reading {
+    let seen: Option<HashSet<String>> = c.obs.as_ref().map(|o| flat_cells(o).into_iter().filter(|x| x.2 == '1').map(|(p, n, _)| skey(p, n)).collect());
+    let on = |s: &Sticker| s.p == s.n || seen.as_ref().map(|k| k.contains(&skey(s.p, s.n))).unwrap_or(true);
+    Reading { grid: st.iter().filter(|s| on(s)).map(|s| (skey(s.p, s.n), Some(s.c))).collect(), ..Default::default() }
 }
 
 /// colour variation of the photographed cube: where its front / right centres sit among the side colours

@@ -86,7 +86,8 @@ pub enum Msg {
     OddsOpen { c: String },
     /// a button of a case's row (same numbering as `CardAlg`)
     ReadingChoose { i: usize, k: usize },
-    ReadingOpen { i: usize },
+    /// the picture of a row; `step`: its place, when the rows are a sequence (the same case may come more than once)
+    ReadingOpen { i: usize, step: Option<usize> },
     ReadingToSimulator,
     /// open the chain of main algorithms in the simulator
     ReadingChain,
@@ -198,7 +199,9 @@ pub struct App {
     ret: Option<Box<(ReadingUi, Option<String>, Option<PhotoCfg>)>>,
     /// the stage that was selected when the free simulator was opened by un-selecting it: back selects it again
     free_prev_tab: Option<String>,
-    sim_photo: Option<(crate::motor::reading::Reading, usize)>,
+    /// what the simulator about to open has to agree with: the colours read, the variation of the side colours, and whether
+    /// the cube is already held as the case's picture (a step of a sequence) instead of as the photo shows it
+    sim_photo: Option<(crate::motor::reading::Reading, usize, bool)>,
     cand_cache: std::cell::RefCell<Option<(String, HashMap<String, Vec<char>>)>>,
 }
 
@@ -228,6 +231,10 @@ pub struct ReadingUi {
 
 #[derive(Clone, Debug)]
 struct PhotoCfg { stage: String, rd: crate::motor::reading::Reading, pv: usize, idx: usize }
+
+/// a step of a sequence: its card, the cube when its algorithm starts (the turns before it already made) and the turns
+/// listed before it (and, in the last step, after it)
+struct SeqStep { i: usize, cube: State, before: String, after: String }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum View { Plain(usize), Photo }
@@ -582,7 +589,7 @@ impl App {
                 self.reading = Some(nr);
             }
             Msg::ReadingChoose { i, k } => { if let Some(r) = &mut self.reading { r.alt.insert(i, k); } }
-            Msg::ReadingOpen { i } => {
+            Msg::ReadingOpen { i, step } => {
                 let Some(r) = self.reading.take() else { return };
                 let Some(stage) = r.stage.clone() else { self.reading = Some(r); return };
                 let back = (r.clone(), self.tab.clone(), self.photo_cfg.clone());
@@ -591,7 +598,16 @@ impl App {
                 self.lists_rev += 1;
                 self.select_tab(&stage);
                 self.eff(json!({ "e": "ScrollCard", "stage": stage, "i": i }));
-                self.sim_photo = Some((r.rd, pv));
+                // a step of a sequence opens as its picture shows it (the cube at that moment), not as the photo
+                let sch = crate::motor::reading::Scheme { s: self.scheme };
+                let own = crate::motor::reading::StageRules { rules: &self.rules, stage: Some(&stage) }.sequence_colours();
+                let at = step.filter(|_| own).and_then(|k| self.sequence_steps(&r).into_iter().nth(k)).filter(|s| s.i == i);
+                let now = at.and_then(|s| {
+                    let c = self.stage(&stage)?.card(i)?;
+                    let (_, map4) = crate::motor::reading::step_view(c, &s.cube, &sch)?;
+                    Some(crate::motor::reading::picture_reading(&self.with_sides(&c.d, &map4), &s.cube))
+                });
+                self.sim_photo = Some(match now { Some(rd) => (rd, pv, true), None => (r.rd.clone(), pv, false) });
                 let alg = self.alg_of(r.alt.get(&i).copied(), &stage, i);
                 self.open_case_with(&stage, i, alg);
                 self.sim_photo = None;
@@ -726,6 +742,14 @@ impl App {
     /// the colour variation a view gives to the simulator (the photographed cube's when it is the photo view)
     fn view_vk(&self, v: View) -> usize { match v { View::Plain(k) => k, View::Photo => self.photo_cfg.as_ref().map(|p| p.pv).unwrap_or(0) } }
 
+    /// a flat picture with its side colours (F R B L) changed to the letters of a view (`best_view`)
+    fn with_sides(&self, d: &Diagram, map4: &[char; 4]) -> Diagram {
+        let Diagram::Flat(f) = d else { return d.clone() };
+        let sides = [self.scheme[2], self.scheme[4], self.scheme[3], self.scheme[5]];
+        let m = |v: &String| { let ch = v.chars().next().unwrap_or('g'); match sides.iter().position(|x| *x == ch) { Some(q) => map4[q].to_string(), None => v.clone() } };
+        Diagram::Flat(crate::data::Flat { up: f.up.iter().map(|r| r.iter().map(m).collect()).collect(), back: f.back.iter().map(m).collect(), front: f.front.iter().map(m).collect(), left: f.left.iter().map(m).collect(), right: f.right.iter().map(m).collect() })
+    }
+
     /// a card's picture with the stickers the cube must match marked (drawn only on the card of the main group)
     fn marked(&self, stage: &str, c: &crate::data::Case, mut fig: Value, turns: usize) -> Value {
         if let Some(m) = c.obs.as_ref().filter(|_| self.rules.has(Some(stage), "lista-marcar-o-que-observar")) { crate::view::mark_cells(&mut fig, m, turns); }
@@ -750,12 +774,9 @@ impl App {
         let turns = if persp { 0 } else { cs.turns };
         if let (View::Photo, false, Some(pc)) = (v, persp, &self.photo_cfg) {
             let sch = crate::motor::reading::Scheme { s: self.scheme };
-            if let Some((t, _, bars, map4)) = crate::motor::reading::best_view(&c.d, &pc.rd, i != pc.idx, &sch) {
-                let sides = [self.scheme[2], self.scheme[4], self.scheme[3], self.scheme[5]];
-                let Diagram::Flat(f) = &c.d else { unreachable!() };
-                let m = |v: &String| { let ch = v.chars().next().unwrap_or('g'); match sides.iter().position(|x| *x == ch) { Some(q) => map4[q].to_string(), None => v.clone() } };
-                let mf = crate::data::Flat { up: f.up.iter().map(|r| r.iter().map(m).collect()).collect(), back: f.back.iter().map(m).collect(), front: f.front.iter().map(m).collect(), left: f.left.iter().map(m).collect(), right: f.right.iter().map(m).collect() };
-                return json!({ "i": i, "fig": self.marked(stage, c, diagram_vm(&self.colours, &Diagram::Flat(mf), 0, Some(&bars), 0, (turns + t) % 4), (turns + t) % 4) });
+            let n = if i == pc.idx { 4 } else { 1 };
+            if let Some((t, _, bars, map4)) = crate::motor::reading::best_view(&c.d, &pc.rd, n, n, &sch) {
+                return json!({ "i": i, "fig": self.marked(stage, c, diagram_vm(&self.colours, &self.with_sides(&c.d, &map4), 0, Some(&bars), 0, (turns + t) % 4), (turns + t) % 4) });
             }
         }
         let k = self.view_vk(v);
@@ -882,7 +903,7 @@ impl App {
         let views = self.card_views(stage);
         let view = views[cs.si.min(views.len() - 1)];
         let mut vk = self.view_vk(view);
-        let photo = self.sim_photo.clone().or_else(|| if view == View::Photo { self.photo_cfg.as_ref().map(|p| (p.rd.clone(), p.pv)) } else { None });
+        let photo = self.sim_photo.clone().or_else(|| if view == View::Photo { self.photo_cfg.as_ref().map(|p| (p.rd.clone(), p.pv, false)) } else { None });
         let named_on = self.rules.has(None, "algs-gatilhos-nomeados");
         let (lay, seq) = layout(&self.written(&c.g, named_on), 0);
         let full: Vec<String> = seq.iter().map(|q| q.tok.clone()).collect();   // the whole algorithm, to find where it starts
@@ -891,15 +912,15 @@ impl App {
         let frames = if self.no_rot { mute_rots(&mut segs, &mut seq) } else { vec![] };
         let tokens: Vec<String> = seq.iter().map(|q| q.tok.clone()).collect();
         let (mut x0, mut y0) = (0usize, cs.turns % 4);
-        if let Some((rd, pv)) = &photo {                // the top-layer turns before / after the case that agree with the photographed stickers
+        if let Some((rd, pv, held)) = &photo {          // the top-layer turns before / after the case that agree with the photographed stickers
             vk = *pv;
             let mut best: Option<(usize, usize, usize)> = None;
-            for x in 0..4 { for y in 0..4 {
+            for x in 0..4 { for y in 0..if *held { 1 } else { 4 } {
                 let st = apply_seq(&crate::motor::gray_out(&self.rules, stage, &c.d, &c.par, &start_state(&self.scheme, &full, &vec!["U".to_string(); x])), &vec!["U".to_string(); y]);
                 let mm = st.iter().filter(|q| "YWROGB".contains(q.c) && rd.get(&crate::cube::skey(q.p, q.n)).map(|ph| self.colours.var(&q.c.to_string(), vk) != self.colours.var(&ph.to_string(), 0)).unwrap_or(false)).count();
                 if best.map(|b| mm < b.0).unwrap_or(true) { best = Some((mm, x, y)); }
             }}
-            let b = best.unwrap(); x0 = b.1; y0 = (b.2 + cs.turns) % 4;
+            let b = best.unwrap(); x0 = b.1; y0 = if *held { 0 } else { (b.2 + cs.turns) % 4 };
         }
         let start = crate::motor::gray_out(&self.rules, stage, &c.d, &c.par, &start_state(&self.scheme, &full, &vec!["U".to_string(); x0]));
         let ys: Vec<String> = vec!["U".to_string(); y0];
@@ -1234,7 +1255,7 @@ impl App {
             let tx = |k: &str| self.data.tx(k, &[]);
             let enough_fn = |toks: &[String]| crate::motor::solver::defined_solved(&st0, toks);
             let enough: Option<&dyn Fn(&[String]) -> bool> = if missing > 0 && partial { Some(&enough_fn) } else { None };
-            match crate::motor::method::solve_by_method(&self.scheme, &st, &method, &tx, enough) {
+            match crate::motor::method::solve_by_method(&self.scheme, &st, &method, &self.rules, &tx, enough) {
                 Err("algs") => { let t = self.data.tx("erro_algs", &[("m", method.name.clone())]); self.set_toast(t, true); }
                 Err(e) => err(self, e),
                 Ok(segs) if segs.is_empty() => { let t = self.tx("aviso_ja_resolvido"); self.set_toast(t, true); }
@@ -1491,17 +1512,41 @@ impl App {
     /// photo, what it cannot show completed with the only, or for OLL any equivalent, legal pieces), and the method's
     /// algorithms in use chained to solve the stage. None when the photo does not tell enough.
     fn reading_chain(&self, stage: &str, rd: &crate::motor::reading::Reading) -> Option<(crate::cube::State, Vec<crate::motor::method::MSeg>, Option<String>)> {
-        if !(crate::motor::reading::StageRules { rules: &self.rules, stage: Some(stage) }).lower_layers() { return None; }
+        let sr = crate::motor::reading::StageRules { rules: &self.rules, stage: Some(stage) };
+        if !sr.lower_layers() { return None; }
         let st1 = self.reading_known(Some(stage), rd)?;
-        let method = self.method_in_use();
+        let mut method = self.method_in_use();
+        // the composite cards count as cases of their look (its own id: the caches built per method keep both apart)
+        if sr.sequence_composites() && self.stage_main(stage) {
+            for s in method.stages.iter_mut().filter(|s| s.name == stage) { let more = s.composites.clone(); s.cases.extend(more); }
+            method.id.push_str("#compostos");
+        }
         let col: crate::motor::pieces::Col = st1.iter().filter(|s| s.c != 'g').map(|s| (crate::cube::skey(s.p, s.n), s.c)).collect();
         let full = crate::motor::pieces::complete_colours(&self.scheme, &col)?;
         let st = crate::motor::solver::full_state(&st1, &full);
         let tx = |k: &str| self.data.tx(k, &[]);
-        let segs = crate::motor::method::solve_by_method(&self.scheme, &st, &method, &tx, None).ok()?;
+        let segs = crate::motor::method::solve_by_method(&self.scheme, &st, &method, &self.rules, &tx, None).ok()?;
         let mine: Vec<crate::motor::method::MSeg> = segs.into_iter().filter(|g| g.title.starts_with(&format!("{stage} /"))).collect();
         if mine.is_empty() { return None; }
         Some((st, mine, None))
+    }
+
+    /// the steps of the sequence that answers a reading (none without one). Each algorithm is a step; the turns between
+    /// two of them go with the step they precede, the ones after the last algorithm with the last step
+    fn sequence_steps(&self, r: &ReadingUi) -> Vec<SeqStep> {
+        let (Some((cube, segs, _)), Some(st)) = (&r.chain, r.stage.as_deref().and_then(|k| self.stage(k))) else { return vec![] };
+        let mut out: Vec<SeqStep> = vec![];
+        let (mut cube, mut before) = (cube.clone(), String::new());
+        let mut names = segs.iter().filter_map(|s| s.case.as_ref());
+        for (_, gold, groups) in crate::motor::method::with_adjusts(segs.clone(), &self.tx("ajustes")) {
+            if !gold { before = self.joined_turns(&groups); }
+            else if let Some(i) = names.next().and_then(|n| st.cases.iter().chain(&st.composites).position(|c| c.t == *n)) {
+                out.push(SeqStep { i, cube: cube.clone(), before: std::mem::take(&mut before), after: String::new() });
+            }
+            cube = apply_seq(&cube, &crate::algtext::flat_moves(&groups));
+        }
+        if let Some(last) = out.last_mut() { last.after = before; }
+        out
     }
 
     /// sticker centres and outlines on the shown picture (the photo, or its square crop)
@@ -1600,28 +1645,26 @@ impl App {
         }
         if r.free {
             if (crate::motor::reading::StageRules { rules: &self.rules, stage: None }.free_simulator()) { v["freeBtn"] = json!(self.tx("botao_simulador")); }
-        } else if let Some((_, segs, _)) = &r.chain {
+        } else if r.chain.is_some() {
             // the algorithms to apply in order, listed like the alternatives: name on the left, figure on the right
             v["groupTitle"] = json!(self.tx("sequencia"));
             let st = r.stage.as_deref().unwrap_or("");
-            let cases = self.stage(st).map(|s| s.cases.clone()).unwrap_or_default();
-            let pv = crate::motor::reading::photo_var(&r.rd, &crate::motor::reading::Scheme { s: self.scheme });
-            // each algorithm is listed alone; the turns between two of them go with the row
-            // they precede, the ones after the last algorithm with the last row
-            let adj = self.tx("ajustes");
-            let show = crate::motor::reading::StageRules { rules: &self.rules, stage: Some(st) }.sequence_turns();
-            let (mut rows, mut before): (Vec<Value>, String) = (vec![], String::new());
-            for (title, gold, groups) in crate::motor::method::with_adjusts(segs.clone(), &adj) {
-                if !gold && title == adj { before = self.joined_turns(&groups); continue; }
-                let name = title.split(" / ").nth(1).unwrap_or(&title).to_string();
-                let Some(idx) = cases.iter().position(|c| c.t == name) else { continue };
-                let fig = self.thumb(st, &cases[idx], diagram_vm(&self.colours, &cases[idx].d, pv, None, pv, 0), 0, pv);
-                let mut row = json!({ "i": idx, "btns": self.case_buttons(r.alt.get(&idx).copied(), st, idx, &name), "fig": fig, "aria": self.data.tx("abrir_caso", &[("caso", name)]) });
-                let turns = std::mem::take(&mut before);
-                if show && !turns.is_empty() { row["before"] = json!(turns); }
+            let sch = crate::motor::reading::Scheme { s: self.scheme };
+            let pv = crate::motor::reading::photo_var(&r.rd, &sch);
+            let sr = crate::motor::reading::StageRules { rules: &self.rules, stage: Some(st) };
+            let (show, own) = (sr.sequence_turns(), sr.sequence_colours());
+            let mut rows: Vec<Value> = vec![];
+            for (k, s) in self.sequence_steps(r).into_iter().enumerate() {
+                let Some(c) = self.stage(st).and_then(|x| x.card(s.i)) else { continue };
+                let fig = match crate::motor::reading::step_view(c, &s.cube, &sch).filter(|_| own) {
+                    Some((bars, map4)) => self.thumb(st, c, diagram_vm(&self.colours, &self.with_sides(&c.d, &map4), 0, Some(&bars), 0, 0), 0, 0),
+                    None => self.thumb(st, c, diagram_vm(&self.colours, &c.d, pv, None, pv, 0), 0, pv),
+                };
+                let mut row = json!({ "i": s.i, "step": k, "btns": self.case_buttons(r.alt.get(&s.i).copied(), st, s.i, &c.t), "fig": fig, "aria": self.data.tx("abrir_caso", &[("caso", c.t.clone())]) });
+                if show && !s.before.is_empty() { row["before"] = json!(s.before); }
+                if show && !s.after.is_empty() { row["after"] = json!(s.after); }
                 rows.push(row);
             }
-            if show && !before.is_empty() { if let Some(last) = rows.last_mut() { last["after"] = json!(before); } }
             v["rows"] = json!(rows);
         } else if let Some(e) = &r.error { v["msg"] = json!(e); }
         else {
@@ -1631,16 +1674,10 @@ impl App {
             let persp = self.rules.has(Some(st), "vista-perspectiva");
             let pv = crate::motor::reading::photo_var(&r.rd, &sch);
             let cases = &self.stage(st).unwrap().cases;
-            let sides = [self.scheme[2], self.scheme[4], self.scheme[3], self.scheme[5]];
             v["rows"] = json!(r.matches.iter().take(5).map(|m| {
                 let c = &cases[m.idx];
-                let fig = match (persp, crate::motor::reading::best_view(&c.d, &r.rd, false, &sch)) {
-                    (false, Some((t, _, bars, map4))) => {
-                        let Diagram::Flat(f) = &c.d else { unreachable!() };
-                        let mp = |v: &String| { let ch = v.chars().next().unwrap_or('g'); match sides.iter().position(|x| *x == ch) { Some(q) => map4[q].to_string(), None => v.clone() } };
-                        let mf = crate::data::Flat { up: f.up.iter().map(|r| r.iter().map(mp).collect()).collect(), back: f.back.iter().map(mp).collect(), front: f.front.iter().map(mp).collect(), left: f.left.iter().map(mp).collect(), right: f.right.iter().map(mp).collect() };
-                        self.thumb(st, c, diagram_vm(&self.colours, &Diagram::Flat(mf), 0, Some(&bars), 0, t), t, 0)
-                    }
+                let fig = match (persp, crate::motor::reading::best_view(&c.d, &r.rd, 4, 4, &sch)) {
+                    (false, Some((t, _, bars, map4))) => self.thumb(st, c, diagram_vm(&self.colours, &self.with_sides(&c.d, &map4), 0, Some(&bars), 0, t), t, 0),
                     _ => self.thumb(st, c, diagram_vm(&self.colours, &c.d, pv, None, pv, 0), 0, pv),
                 };
                 json!({ "i": m.idx, "btns": self.case_buttons(r.alt.get(&m.idx).copied(), st, m.idx, &m.name), "fig": fig, "aria": self.data.tx("abrir_caso", &[("caso", m.name.clone())]) })

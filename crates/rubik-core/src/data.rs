@@ -58,6 +58,8 @@ pub struct Stage {
     pub cases: Vec<Case>,
     /// composite cards of a main group (indexed after the cases): shown and simulated, never counted as cases
     pub composites: Vec<Case>,
+    /// the objective of each look (main group, by its place `gp`), the last one being the stage's; empty without looks
+    pub looks: Vec<String>,
 }
 
 impl Stage {
@@ -169,6 +171,7 @@ impl Data {
                 objective: a.get("objetivo").map(s).unwrap_or_default(),
                 cases: a["casos"].as_array().unwrap().iter().map(case).collect(),
                 composites: a.get("compostos").and_then(|x| x.as_array()).map(|x| x.iter().map(case).collect()).unwrap_or_default(),
+                looks: strs(a.get("olhares")),
             }).collect();
             let origin = o.get("origem").and_then(|x| x.as_object()).map(|m| m.iter()
                 .map(|(k, v)| (k.clone(), serde_json::from_value(v.clone()).unwrap_or(Origin { texto: None, url: None, nota: None, curto: None })))

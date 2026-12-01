@@ -6,7 +6,7 @@
 
 use crate::algtext::flat_moves;
 use crate::cube::{apply_tok, skey, solved_state, State, V3, FACE_LETTERS, NORMS6};
-use crate::data::{Case, Group, Method};
+use crate::data::{Case, Group, Method, Rules};
 use crate::motor::pieces::{cubies_of, tables, Cubies};
 use crate::motor::solver::{col_of, moves, mul_moves, search_pieces, PT};
 use std::collections::HashMap;
@@ -72,6 +72,8 @@ fn ms() -> &'static Ms {
         tests.insert("l2", sol(&me));
         tests.insert("oll", cat(ori(&ue), ori(&uc)));
         tests.insert("ocll", ori(&uc));
+        tests.insert("eoll", ori(&ue));
+        tests.insert("cpll", sol(&uc));
         tests.insert("eoline", sol(&de.iter().filter(|q| q.p[0] == 0).copied().collect::<Vec<_>>()));
         tests.insert("zzf2l", cat(cat(sol(&de), sol(&dc)), sol(&me)));
         tests.insert("pll", cat(sol(&ue), sol(&uc)));
@@ -118,15 +120,16 @@ fn apply_p(a: &[char], p: &[u8]) -> Vec<char> { p.iter().map(|i| a[*i as usize])
 #[derive(Clone, Debug)]
 struct Macro { p: Perm, len: usize, ci: usize, setup: Vec<String>, tail: Vec<String> }
 
-fn macros_of(method: &str, stage: &str, obj: &str, cases: &[Case]) -> Vec<Macro> {
+/// `post`: with the turns of the top layer after the algorithm, where the objective needs them
+fn macros_of(method: &str, stage: &str, obj: &str, cases: &[Case], post: bool) -> Vec<Macro> {
     static CACHE: OnceLock<Mutex<HashMap<String, Vec<Macro>>>> = OnceLock::new();
-    let key = format!("{method}|{stage}");
+    let key = format!("{method}|{stage}|{post}");
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Some(v) = cache.lock().unwrap().get(&key) { return v.clone(); }
     let m = ms();
     let auf: [&[&str]; 4] = [&[], &["U"], &["U2"], &["U'"]];
     let slot_dep = ["f2l", "l1", "l2"].contains(&obj);
-    let post_auf = ["pll", "cruzl3", "quinasl3"].contains(&obj);
+    let post_auf = post && ["pll", "cruzl3", "quinasl3"].contains(&obj);
     let rots_pre: Vec<&[&str]> = if slot_dep { vec![&[], &["y"], &["y2"], &["y'"]] } else { vec![&[]] };
     let posts: Vec<&[&str]> = if post_auf { auf.to_vec() } else { vec![&[]] };
     let mut best: HashMap<Perm, Macro> = HashMap::new();
@@ -207,6 +210,54 @@ fn search_stage(a0: &[char], tests: &[Test], inv: &[Test], macros: &[Macro]) -> 
         out.extend(ms); a = b; sc = s;
     }
     Some((out, a))
+}
+
+/// The last layer look by look: each look has its tests and the algorithms that may be used for it. In each one, the fewest
+/// algorithms (then the fewest turns, then the order of `macros`) that meet its tests and keep `inv`. A look may end with
+/// the top layer turned: the turn that settles it goes before the next algorithm, or, after the last look, comes back as
+/// the turn still missing (empty when there is none). A greedy step (as in `search_stage`) would take the algorithm that
+/// gains most at once, even one of a later look, and undo the order of the method.
+fn search_looks(a0: &[char], looks: &[(&[Test], Vec<Macro>)], inv: &[Test]) -> Option<(Vec<Macro>, &'static str, Vec<char>)> {
+    const TURNS: [&str; 4] = ["", "U", "U2", "U'"];
+    let turned: Vec<Perm> = TURNS.iter().map(|t| if t.is_empty() { ms().ident.clone() } else { perm_tok(ms(), t) }).collect();
+    let met = |tests: &[Test], b: &[char]| (0..4).find(|k| { let c = apply_p(b, &turned[*k]); tests.iter().all(|t| t.ok(&c)) });
+    let mut a = a0.to_vec();
+    let mut out: Vec<Macro> = vec![];
+    for (n, (tests, macros)) in looks.iter().enumerate() {
+        let last = n + 1 == looks.len();
+        if met(tests, &a).is_some() { continue; }
+        let mut seen: std::collections::HashSet<Vec<char>> = [a.clone()].into();
+        let mut level: Vec<(Vec<char>, Vec<usize>, usize)> = vec![(a.clone(), vec![], 0)];
+        let mut best: Option<(usize, Vec<usize>, Vec<char>)> = None;
+        while best.is_none() {
+            // the next level: each new state once, by its shortest way
+            let mut next: Vec<(Vec<char>, Vec<usize>, usize)> = vec![];
+            let mut at: HashMap<Vec<char>, usize> = HashMap::new();
+            for (b0, path, len0) in &level { for (mi, mc) in macros.iter().enumerate() {
+                let b = apply_p(b0, &mc.p);
+                if seen.contains(&b) || !inv.iter().all(|t| t.ok(&b)) { continue; }
+                let len = len0 + mc.len;
+                let mut pth = path.clone(); pth.push(mi);
+                match at.get(&b) {
+                    Some(i) => if len < next[*i].2 { next[*i] = (b, pth, len); },
+                    None => { at.insert(b.clone(), next.len()); next.push((b, pth, len)); }
+                }
+            }}
+            for (b, path, len) in &next {
+                let Some(k) = met(tests, b) else { continue };
+                let total = len + (last && k > 0) as usize;
+                if best.as_ref().map(|x| total < x.0).unwrap_or(true) { best = Some((total, path.clone(), b.clone())); }
+            }
+            seen.extend(next.iter().map(|x| x.0.clone()));
+            if next.is_empty() || seen.len() > 400_000 { break; }
+            level = next;
+        }
+        let (_, path, b) = best?;
+        out.extend(path.iter().map(|i| macros[*i].clone()));
+        a = b;
+    }
+    let k = met(looks.last()?.0, &a)?;
+    Some((out, TURNS[k], apply_p(&a, &turned[k])))
 }
 
 /// F2L with only a few algorithms (the basic inserts): one slot at a time, a breadth-first search over sequences of
@@ -358,8 +409,8 @@ fn free_step(obj: &str, cu: &Cubies, tx: &dyn Fn(&str) -> String) -> Option<Vec<
 
 #[derive(Clone, Debug)]
 /// `groups` holds the whole piece of the solution; the first `n_pre` groups are the adjustments before the algorithm
-/// and the last `n_post` the ones after it (see `with_adjusts`)
-pub struct MSeg { pub title: String, pub gold: bool, pub groups: Vec<Group>, pub n_pre: usize, pub n_post: usize }
+/// and the last `n_post` the ones after it (see `with_adjusts`); `case`: the title of the case, when it is an algorithm
+pub struct MSeg { pub title: String, pub case: Option<String>, pub gold: bool, pub groups: Vec<Group>, pub n_pre: usize, pub n_post: usize }
 
 /// the pieces of a solution as the simulator lists them: each algorithm with only its own moves, and the turns
 /// needed before / after it in a section of their own (`adj` is its title); two such sections in a row become one
@@ -445,19 +496,19 @@ fn mseg(st: &crate::data::Stage, mc: &Macro) -> MSeg {
     let n_post = groups.len() - mid_end;
     let rest = c.t.strip_prefix(&format!("{} ", st.name)).unwrap_or("");
     let an = if !rest.is_empty() && !rest.chars().next().unwrap().is_ascii_digit() { rest.to_string() } else { c.t.clone() };
-    MSeg { title: format!("{} / {}", st.name, an), gold: true, groups, n_pre, n_post }
+    MSeg { title: format!("{} / {}", st.name, an), case: Some(c.t.clone()), gold: true, groups, n_pre, n_post }
 }
 
 pub fn seg_tokens(segs: &[MSeg]) -> Vec<String> { segs.iter().flat_map(|s| flat_moves(&s.groups)).collect() }
 
-/// solve a full cube with the method's stages and algorithms; `enough(tokens)` stops as soon as it holds
-pub fn solve_by_method(scheme: &[char; 6], state: &State, method: &Method, tx: &dyn Fn(&str) -> String, enough: Option<&dyn Fn(&[String]) -> bool>) -> Result<Vec<MSeg>, &'static str> {
+/// solve a full cube with the method's stages and algorithms, under the method's `rules`; `enough(tokens)` stops as soon as it holds
+pub fn solve_by_method(scheme: &[char; 6], state: &State, method: &Method, rules: &Rules, tx: &dyn Fn(&str) -> String, enough: Option<&dyn Fn(&[String]) -> bool>) -> Result<Vec<MSeg>, &'static str> {
     let m = ms();
     let cu0 = cubies_of(scheme, &col_of(state))?;
     let _ = cu0;
     let mut a: Vec<char> = vec!['g'; m.n];
     for s in state { a[m.idx[&skey(s.p, s.n)]] = s.c; }
-    if method.stages.iter().any(|s| !m.tests.contains_key(s.objective.as_str())) || method.intuitive.iter().any(|f| !["cross", "eoline", "zzf2l"].contains(&f.objetivo.as_str())) { return Err("algs"); }
+    if method.stages.iter().any(|s| !m.tests.contains_key(s.objective.as_str()) || s.looks.iter().any(|o| !m.tests.contains_key(o.as_str()))) || method.intuitive.iter().any(|f| !["cross", "eoline", "zzf2l"].contains(&f.objetivo.as_str())) { return Err("algs"); }
     let mut segs: Vec<MSeg> = vec![];
     let mut done: Vec<&str> = vec![];
     let col_from = |a: &[char]| -> crate::motor::pieces::Col { state.iter().map(|s| (skey(s.p, s.n), a[m.idx[&skey(s.p, s.n)]])).collect() };
@@ -468,7 +519,7 @@ pub fn solve_by_method(scheme: &[char; 6], state: &State, method: &Method, tx: &
         for (toks, suf) in parts {
             if toks.is_empty() { continue; }
             a = apply_p(&a, &perm_of(&toks));
-            segs.push(MSeg { title: format!("{}{}", f.nome, suf), gold: false, groups: vec![Group("l".into(), toks, 1, vec![], vec![])], n_pre: 0, n_post: 0 });
+            segs.push(MSeg { title: format!("{}{}", f.nome, suf), case: None, gold: false, groups: vec![Group("l".into(), toks, 1, vec![], vec![])], n_pre: 0, n_post: 0 });
         }
         done.push(f.objetivo.as_str());
     }
@@ -476,8 +527,30 @@ pub fn solve_by_method(scheme: &[char; 6], state: &State, method: &Method, tx: &
         if let Some(e) = enough { if e(&seg_tokens(&segs)) { return Ok(segs); } }
         let inv: Vec<Test> = done.iter().flat_map(|o| m.tests[o].clone()).collect();
         let tests = &m.tests[st.objective.as_str()];
-        if !tests.iter().all(|t| t.ok(&a)) {
-            let macros = macros_of(&method.id, &st.name, &st.objective, &st.cases);
+        if !tests.iter().all(|t| t.ok(&a)) && rules.has(Some(&st.name), "solucao-por-olhares") {
+            let mut macros = macros_of(&method.id, &st.name, &st.objective, &st.cases, false);
+            macros.sort_by_key(|mc| st.cases[mc.ci].o);
+            // the looks hold when only their cases are in use; with others too, one algorithm does the whole stage
+            let place = |mc: &Macro| st.cases[mc.ci].gp.as_ref().map(|g| g.0);
+            let by_look = !st.looks.is_empty() && st.cases.iter().all(|c| c.gp.is_some());
+            let looks: Vec<(&[Test], Vec<Macro>)> = if by_look {
+                st.looks.iter().enumerate().map(|(k, o)| (m.tests[o.as_str()].as_slice(), macros.iter().filter(|mc| place(mc) == Some(k as i64)).cloned().collect())).collect()
+            } else { vec![(tests.as_slice(), macros)] };
+            let (ms_, turn, a2) = search_looks(&a, &looks, &inv).ok_or("algs")?;
+            for mc in ms_ {
+                segs.push(mseg(st, &mc));
+                if let Some(e) = enough { if e(&seg_tokens(&segs)) { return Ok(segs); } }
+            }
+            if !turn.is_empty() {
+                let g = Group("l".into(), vec![turn.to_string()], 1, vec![], vec![]);
+                match segs.last_mut() {
+                    Some(sg) => { sg.groups.push(g); sg.n_post += 1; }
+                    None => segs.push(MSeg { title: tx("ajustes"), case: None, gold: false, groups: vec![g], n_pre: 0, n_post: 0 }),
+                }
+            }
+            a = a2;
+        } else if !tests.iter().all(|t| t.ok(&a)) {
+            let macros = macros_of(&method.id, &st.name, &st.objective, &st.cases, true);
             // F2L with only the basic inserts goes straight to the slot-by-slot search; otherwise it is the fallback
             let few = st.objective == "f2l" && st.cases.len() <= 8;
             let found = if few { search_f2l_slots(&a, tests, &inv, &macros) } else { None }

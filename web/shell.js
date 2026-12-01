@@ -688,7 +688,7 @@ function renderReading(r) {
     });
     const fig = document.createElement('div'); fig.className = 'resFig'; fig.setAttribute('aria-label', m.aria);
     fig.appendChild(figureSVG(m.fig));
-    const open = () => send({ t: 'ReadingOpen', i: m.i });
+    const open = () => send({ t: 'ReadingOpen', i: m.i, step: m.step });
     fig.addEventListener('click', open);
     row.append(bs, fig);
     const turn = (txt) => { if (!txt) return; const t = document.createElement('div'); t.className = 'resTurn'; t.textContent = txt; algs.appendChild(t); };
