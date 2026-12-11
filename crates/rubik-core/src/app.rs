@@ -609,8 +609,7 @@ impl App {
                     Some(crate::motor::reading::picture_reading(&self.with_sides(&c.d, &map4), &s.cube))
                 });
                 self.sim_photo = Some(match now { Some(rd) => (rd, pv, true), None => (r.told.clone(), pv, false) });
-                let alg = self.alg_of(r.alt.get(&i).copied(), &stage, i);
-                self.open_case_with(&stage, i, alg);
+                self.open_case_with(&stage, i, r.alt.get(&i).copied());
                 self.sim_photo = None;
                 self.ret = Some(Box::new(back));
             }
@@ -874,8 +873,7 @@ impl App {
     }
     fn open_case(&mut self, stage: &str, i: usize) {
         let m = self.cards.get(&(stage.to_string(), i)).and_then(|c| c.alt);
-        let alg = self.alg_of(m, stage, i);
-        self.open_case_with(stage, i, alg)
+        self.open_case_with(stage, i, m)
     }
     /// the algorithm of button k of case i (None: the method in use's own)
     fn alg_of(&self, k: Option<usize>, stage: &str, i: usize) -> Option<Vec<crate::data::Group>> {
@@ -889,17 +887,25 @@ impl App {
         let cur = cur.filter(|k| *k <= alts.len()).unwrap_or(0);
         let mut v = vec![json!({ "k": 0, "name": name, "pressed": cur == 0, "cross": false })];
         for (n, a) in alts.iter().enumerate() {
-            let me = &self.data.methods[a.method].abbr;
-            let label = if a.cross { let t = self.data.methods[a.method].stages.iter().find(|s| s.name == a.stage).map(|s| s.cases[a.case].t.clone()).unwrap_or_default(); format!("{me} / {t}") } else { me.clone() };
-            v.push(json!({ "k": n + 1, "name": label, "pressed": cur == n + 1, "cross": a.cross }));
+            v.push(json!({ "k": n + 1, "name": self.alt_name(a), "pressed": cur == n + 1, "cross": a.cross }));
         }
         v
     }
-    fn open_case_with(&mut self, stage: &str, i: usize, alg: Option<Vec<crate::data::Group>>) {
+    /// what a button of another algorithm says: its method (and, from another stage, the case it comes from)
+    fn alt_name(&self, a: &crate::motor::method::Alt) -> String {
+        let me = &self.data.methods[a.method].abbr;
+        if a.cross { let t = self.data.methods[a.method].stages.iter().find(|s| s.name == a.stage).map(|s| s.cases[a.case].t.clone()).unwrap_or_default(); format!("{me} / {t}") } else { me.clone() }
+    }
+    /// opens case i in the simulator with the algorithm of button k (None / 0: the method in use's own); the title is the button's
+    fn open_case_with(&mut self, stage: &str, i: usize, k: Option<usize>) {
         let Some(st) = self.stage(stage) else { return };
         let Some(c) = st.card(i) else { return };
         let mut c = c.clone();
-        if let Some(g) = alg { c.g = g; }
+        if let Some(g) = self.alg_of(k, stage, i) {
+            c.g = g;
+            let alts = crate::motor::method::all_alts(&self.data.methods, self.method, stage, i);
+            if let Some(a) = k.and_then(|k| alts.get(k.wrapping_sub(1))) { c.t = self.alt_name(a); }
+        }
         let cs = self.cards.get(&(stage.to_string(), i)).copied().unwrap_or_default();
         let views = self.card_views(stage);
         let view = views[cs.si.min(views.len() - 1)];

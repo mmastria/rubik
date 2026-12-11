@@ -251,3 +251,42 @@ fn a_step_opens_as_the_list_shows_it() {
     assert!(opened > 0);
     assert!(bad.is_empty(), "{} failures:\n{}", bad.len(), bad.join("\n"));
 }
+
+/// a button chosen in a reading row is the algorithm the simulator opens from that row's picture (the same as on the list card),
+/// both when the photo is answered by a case and when it is answered look by look
+#[test]
+fn chosen_alternative_is_opened() {
+    let mk = || { let (mut a, st) = open("adelf", "PLL"); a.update(Msg::Restore { method: None, tab: None, speed: None, main: Some(false) }); a.update(Msg::StageMain { stage: "PLL".into() }); (a, st) };
+    let (a0, st) = mk();
+    let mut checked = 0;
+    for ci in 0..st.cases.len() { for turn in ["", "U'"] {
+        let s = start(&a0, &st, ci, turn);
+        let (mut a, _) = mk();
+        a.show_reading(see(&s));
+        let rows = a.response_value()["vm"]["reading"]["rows"].as_array().cloned().unwrap_or_default();
+        for row in rows.iter().filter(|r| r["btns"].as_array().unwrap().len() >= 2) {
+            let (i, n) = (idx(row), row["btns"].as_array().unwrap().len());
+            let step = row["step"].as_u64().map(|x| x as usize);
+            let mut seen: Vec<Vec<String>> = vec![];
+            for k in 0..n {
+                let (mut o, _) = mk();
+                o.update(Msg::CardAlg { stage: "PLL".into(), i, k });
+                o.update(Msg::CardClick { stage: "PLL".into(), i, key: true });
+                let want = o.sim.as_ref().unwrap().tokens.clone();
+                let (mut b, _) = mk();
+                b.show_reading(see(&s));
+                b.update(Msg::ReadingChoose { i, k });
+                let _ = b.response_value();
+                b.update(Msg::ReadingOpen { i, step });
+                let got = b.sim.as_ref().unwrap().tokens.clone();
+                assert_eq!(b.sim.as_ref().unwrap().title, row["btns"][k]["name"].as_str().unwrap(), "the title is the chosen button's");
+                assert_eq!(o.sim.as_ref().unwrap().title, row["btns"][k]["name"].as_str().unwrap(), "the same from the list card");
+                assert_eq!(got, want, "{} button {k} (start {})", st.cases[i].t, st.cases[ci].t);
+                assert!(!seen.contains(&got), "{} button {k} plays the same moves as another button", st.cases[i].t);
+                seen.push(got);
+                checked += 1;
+            }
+        }
+    }}
+    assert!(checked > 0);
+}
