@@ -194,6 +194,8 @@ pub struct App {
     pub image: Option<crate::photo::Img>,
     pub cam: Option<Cam>,
     pub reading: Option<ReadingUi>,
+    /// the colours (or "no colour") the user gave to stickers of the photo in use: every new reading of it keeps them
+    chosen: Vec<(String, Option<char>)>,
     photo_cfg: Option<PhotoCfg>,
     /// the photo reading (with its tab and photo view) a simulator was opened from
     ret: Option<Box<(ReadingUi, Option<String>, Option<PhotoCfg>)>>,
@@ -256,7 +258,7 @@ impl App {
             free_state: solved_state(&scheme), speed: 1.0, line_mode: true, toast: None, next_id: 1,
             lists_rev: 1, sent_lists_rev: 0, scene_rev: 1, palette_rev: 1, card_patches: vec![], effects: vec![], texts_sent: false, data,
             free_circles: false, free_pick: vec![], odds_open: None, parked: None, algs_on: true, scramble: None, solve_timer: None,
-            image: None, cam: None, reading: None, photo_cfg: None, ret: None, free_prev_tab: None, sim_photo: None, cand_cache: std::cell::RefCell::new(None), settings_main: false, main_only: false, stage_main: HashMap::new(), groups_open: HashMap::new(), groups_all: HashMap::new(), settings_rot: false, no_rot: false, settings_old: false, old_mask: false, settings_two: false, two_moves: false, storage: String::new(),
+            image: None, cam: None, reading: None, chosen: vec![], photo_cfg: None, ret: None, free_prev_tab: None, sim_photo: None, cand_cache: std::cell::RefCell::new(None), settings_main: false, main_only: false, stage_main: HashMap::new(), groups_open: HashMap::new(), groups_all: HashMap::new(), settings_rot: false, no_rot: false, settings_old: false, old_mask: false, settings_two: false, two_moves: false, storage: String::new(),
         })
     }
 
@@ -569,22 +571,14 @@ impl App {
                 let Some(r) = self.reading.clone() else { return };
                 if r.pick.is_empty() { return; }
                 let keys = r.pick.clone();
-                if c.is_empty() {
-                    // "no colour": the stickers go back to unknown
-                    let mut rd = r.rd.clone();
-                    for k in &keys { rd.grid.insert(k.clone(), None); rd.viol.remove(k); rd.opts.remove(k); }
-                    let mut nr = self.reading_for(r.stage.clone(), rd, r.rect, r.camera, r.crop, false);
-                    nr.timer = None; nr.phase = "done";
-                    self.reading = Some(nr);
-                    return;
+                let l = c.chars().next();                                               // none: the stickers go back to unknown
+                if let Some(l) = l {
+                    if keys.iter().all(|k| r.rd.get(k) == Some(l)) { self.reading.as_mut().unwrap().pick.clear(); return; }
+                    if !self.reading_options_many(&r, &keys).contains(&l) { return; }       // only colours legal on all of them
                 }
-                let Some(l) = c.chars().next() else { return };
-                if keys.iter().all(|k| r.rd.get(k) == Some(l)) { self.reading.as_mut().unwrap().pick.clear(); return; }
-                if !self.reading_options_many(&r, &keys).contains(&l) { return; }       // only colours legal on all of them
-                let sr = crate::motor::reading::StageRules { rules: &self.rules, stage: r.stage.as_deref() };
-                let sch = crate::motor::reading::Scheme { s: self.scheme };
-                let mut rd = r.rd.clone();
-                for k in &keys { rd = crate::motor::reading::set_colour(&rd, k, l, &sr, &sch); }
+                self.chosen.retain(|x| !keys.contains(&x.0));
+                self.chosen.extend(keys.iter().map(|k| (k.clone(), l)));
+                let rd = self.with_chosen(r.stage.as_deref(), r.rd.clone());
                 let mut nr = self.reading_for(r.stage.clone(), rd, r.rect, r.camera, r.crop, false);
                 nr.timer = None; nr.phase = "done";
                 self.reading = Some(nr);
@@ -673,9 +667,23 @@ impl App {
     fn reread(&mut self, stage: Option<String>, r: &ReadingUi) {
         let sr = crate::motor::reading::StageRules { rules: &self.rules, stage: stage.as_deref() };
         let rd = match &self.image { Some(img) => crate::motor::reading::sample_grid(img, &r.camera, &r.rect, &sr, &crate::motor::reading::Scheme { s: self.scheme }), None => r.rd.clone() };
+        let rd = self.with_chosen(stage.as_deref(), rd);
         let mut nr = self.reading_for(stage, rd, r.rect, r.camera, r.crop, false);
         nr.phase = "done";
         self.reading = Some(nr);
+    }
+
+    /// a reading with the user's colours over what the photo says, in the order they were given
+    fn with_chosen(&self, stage: Option<&str>, mut rd: crate::motor::reading::Reading) -> crate::motor::reading::Reading {
+        let sr = crate::motor::reading::StageRules { rules: &self.rules, stage };
+        let sch = crate::motor::reading::Scheme { s: self.scheme };
+        for (k, l) in &self.chosen {
+            match l {
+                Some(l) => rd = crate::motor::reading::set_colour(&rd, k, *l, &sr, &sch),
+                None => { rd.grid.insert(k.clone(), None); rd.viol.remove(k); rd.opts.remove(k); }
+            }
+        }
+        rd
     }
 
     fn select_tab(&mut self, k: &str) {
@@ -1402,6 +1410,7 @@ impl App {
     /// test hook: show a reading made elsewhere (as if the photo had been read this way) for the current tab
     #[doc(hidden)]
     pub fn show_reading(&mut self, rd: crate::motor::reading::Reading) {
+        self.chosen.clear();
         let (rect, cam) = self.reading.as_ref().map(|r| (r.rect, r.camera)).unwrap_or((crate::photo::Rect { ox: 0.0, oy: 0.0, w: 1.0, h: 1.0 }, crate::photo::PCAM0));
         let r = self.reading_for(self.tab.clone(), rd, rect, cam, None, false);
         self.reading = Some(r);
@@ -1463,6 +1472,7 @@ impl App {
         let intro = crate::motor::reading::StageRules { rules: &self.rules, stage: stage.as_deref() }.two_phase_intro();
         self.cam = None;
         self.eff(json!({ "e": "CameraStop" }));
+        self.chosen.clear();                                                    // another photo defines the cube now
         let r = self.reading_for(stage, rd, rect, cam, crop, intro);
         self.reading = Some(r);
     }

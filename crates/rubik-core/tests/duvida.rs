@@ -71,3 +71,54 @@ fn cruz_l3_without_the_corners() {
     }}
     assert!(lists > 0);
 }
+
+/// a colour the user gave to a sticker in doubt stays while the same photo is on: every stage reads the photo again and
+/// keeps it (other method too); a new photo forgets it
+#[test]
+fn chosen_colour_stays_across_stages() {
+    use rubik_core::photo::{Img, Rect};
+    use serde_json::Value;
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/");
+    let fx: Value = serde_json::from_str(&std::fs::read_to_string(format!("{root}foto1.json")).unwrap()).unwrap();
+    let px = std::fs::read(format!("{root}foto1.rgba")).unwrap();
+    let rect: Rect = serde_json::from_value(fx["OLL"]["rect"].clone()).unwrap();
+    let (mut a, _) = open("cfopstd", "OLL");
+    let load = |a: &mut App| {
+        a.update(Msg::CamOpen);
+        a.image = Some(Img { w: 640, h: 640, px: px.clone() });
+        a.update(Msg::PhotoImage { rect });
+        let r = a.response_value();
+        let id = r["effects"].as_array().unwrap().iter().find(|e| e["e"] == "Timer").unwrap()["id"].as_u64().unwrap();
+        a.update(Msg::TimerDone { id });
+    };
+    let markers = |a: &mut App| a.response_value()["vm"]["reading"]["markers"].as_array().unwrap().clone();
+    let of = |ms: &[Value], k: &str| ms.iter().find(|m| m["key"] == k).map(|m| (m["known"] == true, m["txt"].as_str().unwrap().to_string())).unwrap();
+    load(&mut a);
+    let first = markers(&mut a);
+    // a sticker in doubt and a colour for it
+    let (k, c) = first.iter().filter(|m| m["known"] == false).find_map(|m| {
+        a.update(Msg::ReadingTap { x: m["p"][0].as_f64().unwrap(), y: m["p"][1].as_f64().unwrap() });
+        let v = a.response_value();
+        let c = v["vm"]["reading"]["colours"].as_array().and_then(|l| l.iter().find(|c| c["ok"] == true)).map(|c| c["c"].as_str().unwrap().to_string());
+        if c.is_none() { a.update(Msg::ReadingTap { x: m["p"][0].as_f64().unwrap(), y: m["p"][1].as_f64().unwrap() }); }
+        c.map(|c| (m["key"].as_str().unwrap().to_string(), c))
+    }).expect("a doubt with a colour to choose");
+    a.update(Msg::ReadingColour { c: c.clone() });
+    assert_eq!(of(&markers(&mut a), &k), (true, c.clone()));
+    for stage in ["PLL", "F2L", "OLL"] {
+        a.update(Msg::TabTap { stage: stage.into() });
+        assert_eq!(of(&markers(&mut a), &k), (true, c.clone()), "{stage}");
+    }
+    // the same stage again: no stage; and another method
+    a.update(Msg::TabTap { stage: "OLL".into() });
+    assert_eq!(of(&markers(&mut a), &k), (true, c.clone()), "no stage");
+    let i = a.data.methods.iter().position(|m| m.id == "adelf").unwrap();
+    a.update(Msg::SettingsOpen); a.update(Msg::SettingsPick { i }); a.update(Msg::SettingsOk);
+    assert_eq!(of(&markers(&mut a), &k), (true, c.clone()), "other method");
+    // a new photo: its own reading again
+    a.update(Msg::CloseCapture);
+    let tab = a.data.methods[a.method].stages.iter().find(|s| s.name == "OLL").map(|s| s.name.clone()).unwrap();
+    a.update(Msg::TabTap { stage: tab });
+    load(&mut a);
+    assert_eq!(of(&markers(&mut a), &k).0, false, "a new photo keeps nothing");
+}
